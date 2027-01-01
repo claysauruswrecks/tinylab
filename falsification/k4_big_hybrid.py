@@ -68,7 +68,7 @@ from falsification.data import load_corpus, overlap_fraction, set_seed, train_te
 from falsification.memory_model import HashNGramBaseline
 from falsification.harness import (
     EXIT, PRODUCTION_TIERS, RESULTS, SEEDS, assert_split, base_payload,
-    combine_tier_verdicts, finish,
+    combine_tier_verdicts, finish, write_tier_failure,
 )
 
 # Reuse K4's audit-fixed hybrid/net/training pieces (they are memory-agnostic:
@@ -551,7 +551,8 @@ def _tier_entry_from_run(tier: str, path, report: dict) -> dict:
     return {"verdict": "INCONCLUSIVE", "tier_status": status, "extrapolated": False}
 
 
-def _run_one_tier_child(tier: str) -> dict:
+def _run_one_tier_child(tier: str, time_budget_s: float | None = None,
+                        rss_limit_bytes: int | None = None) -> dict:
     """Run one tier in a fresh child process; return its combine entry.
 
     Every non-smoke tier (and smoke inside a multi-tier list) goes through
@@ -560,13 +561,65 @@ def _run_one_tier_child(tier: str) -> dict:
     run_all's STATUS_BY_EXIT would misread as KILL (plan notes N1/N2). The
     stale result file is deleted BEFORE the child spawns so a previous run
     can never be misread as this run's result.
+
+    Budgets (plan §2.6 rule 4, review M4): ``time_budget_s`` is passed to
+    run_phase_in_child as the child timeout, so a tier that runs past its
+    wall-clock budget is killed and recorded INCONCLUSIVE "timeout" instead
+    of hanging the parent forever. ``rss_limit_bytes`` is recorded in the
+    failure record and backstopped by OS OOM detection (a signal-killed
+    child is recorded "oom"); proactive per-tier RSS capping needs a
+    watchdog in the child and is a follow-up. ``None`` means "use the
+    per-tier default derived from the measured baseline"
+    (tiers.tier_time_budget_s / tiers.tier_rss_limit_bytes).
+
+    When a LONG tier's child dies without writing a result, the PARENT
+    persists the INCONCLUSIVE record via harness.write_tier_failure (§2.6
+    rule 5) BEFORE the entry is built, so the written JSON stays the source
+    of truth — the stale file was deleted before the spawn, so without this
+    the death would leave no file at all. The smoke tier is excluded: a
+    failure write there would clobber the committed smoke baseline
+    (results/k4_big_hybrid.json), and the smoke-ONLY path in main() runs
+    in-process and never reaches this function.
     """
     path = _tier_result_path(tier)
     path.unlink(missing_ok=True)
     if tier == "smoke":
+        # Smoke keeps today's exact behaviour: no timeout, no failure-file
+        # write (a failure write would clobber the committed baseline). The
+        # smoke-only path in main() bypasses this function entirely.
         report = run_phase_in_child(_run_smoke, args=())
+        tb = rl = None
     else:
-        report = run_phase_in_child(_run_tier, args=(tier,))
+        tb = (time_budget_s if time_budget_s is not None
+              else _tiers.tier_time_budget_s(tier))
+        rl = (rss_limit_bytes if rss_limit_bytes is not None
+              else _tiers.tier_rss_limit_bytes(tier))
+        report = run_phase_in_child(_run_tier, args=(tier,), timeout_s=tb)
+    # §2.6 rule 5 / M4: if the child died without writing a result, persist
+    # the INCONCLUSIVE record from the PARENT before building the entry.
+    if tier != "smoke" and not path.exists():
+        fail_status = report.get("tier_status", "not_applicable")
+        if fail_status == "ok":
+            # Child exited on its own but never reached finish() (a crash):
+            # not a timeout/OOM, so record not_applicable — the same mapping
+            # _tier_entry_from_run uses.
+            fail_status = "not_applicable"
+        reason = (report.get("error")
+                  or f"child died without a result (tier_status={fail_status})")
+        budget = {
+            "time_budget_s": tb,
+            "rss_limit_bytes": rl,
+            "time_budget_multiplier": _tiers.TIME_BUDGET_MULTIPLIER,
+            "rss_limit_multiplier": _tiers.RSS_LIMIT_MULTIPLIER,
+            "time_budget_overridden": time_budget_s is not None,
+            "rss_limit_overridden": rss_limit_bytes is not None,
+        }
+        write_tier_failure(
+            "k4_big_hybrid", tier, fail_status, reason,
+            path=path,
+            data_rule=_tiers.DATA_RULE_GUTENBERG_INBOOK,
+            n_eval=_tiers.N_EVAL, budget=budget, report=report,
+        )
     entry = _tier_entry_from_run(tier, path, report)
     rss = report["peak_rss_bytes"]
     rss_mb = f"{rss / (1024 * 1024):.0f} MiB" if rss else "n/a"
@@ -577,15 +630,21 @@ def _run_one_tier_child(tier: str) -> dict:
     return entry
 
 
-def _run_multi_tier(requested: list[str]) -> None:
+def _run_multi_tier(requested: list[str], time_budget_s: float | None = None,
+                    rss_limit_bytes: int | None = None) -> None:
     """Run a multi-tier request: one child per tier, then combine (§2.7).
+
+    ``time_budget_s`` / ``rss_limit_bytes`` are the CLI overrides (None =
+    each tier's default from its measured baseline, plan §2.6 rule 4); they
+    are passed straight to _run_one_tier_child, which resolves the default.
 
     Exits with combine_tier_verdicts' exit_code (production verdict from
     16k + 128k; the 1m bonus is reported separately and never changes it).
     """
     tier_results: dict[str, dict] = {}
     for tier in requested:
-        tier_results[tier] = _run_one_tier_child(tier)
+        tier_results[tier] = _run_one_tier_child(
+            tier, time_budget_s=time_budget_s, rss_limit_bytes=rss_limit_bytes)
 
     combined = combine_tier_verdicts(tier_results)
     print(f"\n  PRODUCTION ({'+'.join(PRODUCTION_TIERS)}): "
@@ -603,6 +662,17 @@ def main() -> None:
         "--tier", default=None,
         help="comma-separated tier list (smoke,16k,128k,1m); CLI wins over "
              "the FALSIFICATION_TIER env, default smoke")
+    parser.add_argument(
+        "--time-budget-s", type=float, default=None,
+        help="wall-clock budget per tier in seconds; default = 4x the tier's "
+             "measured baseline wall time (plan §2.6 rule 4). Enforced as the "
+             "child-process timeout; a timeout is recorded INCONCLUSIVE")
+    parser.add_argument(
+        "--rss-limit-bytes", type=int, default=None,
+        help="peak-RSS limit per tier in bytes; default = 2x the tier's "
+             "measured baseline peak RSS (plan §2.6 rule 4). Recorded in the "
+             "result; enforced via OS OOM detection (proactive per-tier "
+             "capping is a follow-up)")
     args = parser.parse_args()
     try:
         resolved = _tiers.resolve_tier(args.tier, os.environ.get("FALSIFICATION_TIER"))
@@ -621,9 +691,12 @@ def main() -> None:
         # A single long tier is a probe, not a production verdict: exit with
         # the tier's OWN verdict code (still run in a child for OOM safety).
         tier = requested[0]
-        entry = _run_one_tier_child(tier)
+        entry = _run_one_tier_child(
+            tier, time_budget_s=args.time_budget_s,
+            rss_limit_bytes=args.rss_limit_bytes)
         sys.exit(EXIT[entry["verdict"]])
-    _run_multi_tier(requested)
+    _run_multi_tier(requested, time_budget_s=args.time_budget_s,
+                    rss_limit_bytes=args.rss_limit_bytes)
 
 
 if __name__ == "__main__":

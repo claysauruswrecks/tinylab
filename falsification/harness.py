@@ -502,6 +502,95 @@ def finish(
     sys.exit(EXIT[verdict])
 
 
+def write_tier_failure(
+    name: str,
+    tier: str,
+    tier_status: str,
+    reason: str,
+    *,
+    path=None,
+    data_rule: str | None = None,
+    n_eval: int | None = None,
+    budget: dict | None = None,
+    report: dict | None = None,
+    extra: dict | None = None,
+):
+    """Persist the INCONCLUSIVE record for a tier whose child died (M4).
+
+    Plan section 2.6 rule 5: a tier that hits its time budget or memory
+    limit is written as INCONCLUSIVE with tier_status "timeout" or "oom" —
+    never a crash, never PASS. ``run_phase_in_child`` already classifies the
+    death, but a caller that deletes the stale result file before spawning
+    (so a previous run is never misread) is left with NO file when the child
+    dies. This writes that missing record.
+
+    It mirrors ``finish()``'s tier stamp shape but deliberately does NOT
+    print a VERDICT line or ``sys.exit`` — the caller is usually mid-loop
+    over several tiers and must keep going. ``finish()`` is untouched, so
+    the smoke path and every other test's exit behaviour are unchanged.
+
+    Args:
+        name: test name (the result filename stem, e.g. "k4_big_hybrid").
+        tier: tier name; must be a known tier (used for the context_length
+            stamp and the default output path).
+        tier_status: "timeout" or "oom" (any TIER_STATUSES value is allowed;
+            the verdict is forced to INCONCLUSIVE regardless).
+        reason: human-readable explanation of the death.
+        path: output file; defaults to ``RESULTS/<name>__<tier>.json``
+            (the smoke tier, if ever passed, uses ``RESULTS/<name>.json``).
+        data_rule / n_eval / budget / report / extra: optional stamps merged
+            into the record. ``budget`` records the time/RSS limits so the
+            plan section 2.6 rule 4 multiples are reproducible from the
+            result file; ``report`` is the child report (peak RSS, exitcode).
+
+    Returns:
+        The path written.
+    """
+    if tier not in _tiers.TIERS:
+        raise ValueError(f"write_tier_failure: unknown tier {tier!r}")
+    if tier_status not in TIER_STATUSES:
+        raise ValueError(
+            f"write_tier_failure: unknown tier_status {tier_status!r}; "
+            f"expected one of {sorted(TIER_STATUSES)}"
+        )
+    if path is None:
+        if tier == "smoke":
+            path = RESULTS / f"{name}.json"
+        else:
+            path = RESULTS / f"{name}__{tier}.json"
+    payload: dict = {
+        "test": name,
+        "tier_request": tier,
+        "verdict": "INCONCLUSIVE",
+        "verdict_reason": (
+            f"tier_status={tier_status}: the tier child did not produce a "
+            f"result ({reason}); recorded INCONCLUSIVE per plan section 2.6 "
+            "rule 5"
+        ),
+        "kill": False,
+        "had_non_finite": False,
+        "tier": tier,
+        "context_length": _tiers.TIERS[tier].context_length,
+        "tier_status": tier_status,
+        "extrapolated": False,
+        "data_rule": data_rule,
+        "n_eval": n_eval if n_eval is not None else _tiers.N_EVAL,
+        "git_commit": git_sha(),
+        "env": log_env(),
+        "elapsed_s": 0.0,
+    }
+    if budget is not None:
+        payload["budget"] = budget
+    if report is not None:
+        payload["peak_rss_bytes"] = report.get("peak_rss_bytes")
+        payload["child_exitcode"] = report.get("exitcode")
+    if extra:
+        payload |= extra
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_text(json.dumps(payload, indent=2, allow_nan=False))
+    return path
+
+
 def base_payload(
     test: str,
     description: str,

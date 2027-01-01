@@ -1014,15 +1014,22 @@ def test_run_tier_zero_window_guard_fires_before_corpus(monkeypatch):
 def test_main_dispatch_smoke_single_long_and_multi(monkeypatch):
     # main() routing: ["smoke"] -> _run_smoke in-process; a single long tier
     # -> one child + exit with that tier's code; 2+ tiers -> _run_multi_tier.
+    # Budget kwargs (R1/M4, plan §2.6 rule 4) flow through to the child and
+    # multi-tier calls; absent flags leave them None so the per-tier default
+    # (measured baseline x multiple) applies inside _run_one_tier_child.
     import falsification.k4_big_hybrid as K4B
 
     calls = []
     monkeypatch.setattr(K4B, "_run_smoke", lambda: calls.append("smoke"))
     monkeypatch.setattr(
         K4B, "_run_one_tier_child",
-        lambda t: (calls.append(("child", t)),
-                   {"verdict": "PASS", "tier_status": "ok", "extrapolated": False})[1])
-    monkeypatch.setattr(K4B, "_run_multi_tier", lambda req: calls.append(("multi", req)))
+        lambda t, time_budget_s=None, rss_limit_bytes=None: (
+            calls.append(("child", t, time_budget_s, rss_limit_bytes)),
+            {"verdict": "PASS", "tier_status": "ok", "extrapolated": False})[1])
+    monkeypatch.setattr(
+        K4B, "_run_multi_tier",
+        lambda req, time_budget_s=None, rss_limit_bytes=None:
+            calls.append(("multi", req, time_budget_s, rss_limit_bytes)))
 
     def fake_exit(code):
         raise SystemExit(code)
@@ -1034,19 +1041,36 @@ def test_main_dispatch_smoke_single_long_and_multi(monkeypatch):
     K4B.main()
     assert calls == ["smoke"]
 
-    # single long tier -> one child, then exit with that tier's verdict code
+    # single long tier -> one child, then exit with that tier's verdict code.
+    # No budget flags -> both budgets are None (per-tier default applies).
     calls.clear()
     sys.argv = ["k4_big_hybrid.py", "--tier", "16k"]
     with pytest.raises(SystemExit) as ei:
         K4B.main()
     assert ei.value.code == 0  # PASS -> EXIT 0
-    assert calls == [("child", "16k")]
+    assert calls == [("child", "16k", None, None)]
 
-    # multi-tier -> _run_multi_tier with the de-duplicated list
+    # single long tier WITH budget flags -> the overrides flow to the child
+    calls.clear()
+    sys.argv = ["k4_big_hybrid.py", "--tier", "16k",
+                "--time-budget-s", "42.5", "--rss-limit-bytes", "1024"]
+    with pytest.raises(SystemExit) as ei:
+        K4B.main()
+    assert ei.value.code == 0
+    assert calls == [("child", "16k", 42.5, 1024)]
+
+    # multi-tier -> _run_multi_tier with the de-duplicated list + budgets
     calls.clear()
     sys.argv = ["k4_big_hybrid.py", "--tier", "16k,128k,1m"]
     K4B.main()
-    assert calls == [("multi", ["16k", "128k", "1m"])]
+    assert calls == [("multi", ["16k", "128k", "1m"], None, None)]
+
+    # multi-tier WITH budget flags -> the overrides flow through
+    calls.clear()
+    sys.argv = ["k4_big_hybrid.py", "--tier", "16k,128k",
+                "--time-budget-s", "99", "--rss-limit-bytes", "2048"]
+    K4B.main()
+    assert calls == [("multi", ["16k", "128k"], 99.0, 2048)]
 
 
 def test_main_cli_wins_over_env_and_unknown_tier_exits_2(monkeypatch):
@@ -1059,6 +1083,173 @@ def test_main_cli_wins_over_env_and_unknown_tier_exits_2(monkeypatch):
     with pytest.raises(SystemExit) as ei:
         K4B.main()
     assert ei.value.code == 2
+
+
+# ===========================================================================
+# R1 (M4) — per-tier budgets + parent-written failure record
+# (plan §2.6 rules 4-5; review item M4 on PR #50)
+# ===========================================================================
+# The long-tier runner must (a) bound each tier's wall time and memory with a
+# recorded multiple of the measured baseline, (b) pass that bound to the child
+# as a real timeout, and (c) persist an INCONCLUSIVE record when the child
+# dies — the stale result file is deleted before the spawn, so a dead child
+# would otherwise leave NO file. The smoke tier is excluded from (b)/(c) so
+# the committed smoke baseline can never be clobbered.
+
+def test_tier_budget_defaults_from_measured_baseline():
+    # §2.6 rule 4: budget = recorded multiple x the tier's measured baseline.
+    # Baselines are the issue-#7-gate K4-big ladder run on the reference
+    # machine, verified against the result JSONs (elapsed_s) and the research
+    # log (peak RSS): 16k = 285.5 s / 2317 MiB, 128k = 488.1 s / 7377 MiB.
+    # Pin them so a silent change forces re-verification.
+    import falsification.tiers as T
+    mib = 1024 * 1024
+    assert T.TIME_BUDGET_MULTIPLIER == 4.0
+    assert T.RSS_LIMIT_MULTIPLIER == 2.0
+    assert T.TIER_BASELINE_WALL_S == {"16k": 285.5, "128k": 488.1}
+    assert T.TIER_BASELINE_RSS_BYTES == {"16k": 2317 * mib, "128k": 7377 * mib}
+    # budget = multiple x baseline, per tier
+    assert T.tier_time_budget_s("16k") == 4.0 * 285.5
+    assert T.tier_time_budget_s("128k") == 4.0 * 488.1
+    assert T.tier_rss_limit_bytes("16k") == int(2.0 * 2317 * mib)
+    assert T.tier_rss_limit_bytes("128k") == int(2.0 * 7377 * mib)
+    # 1m has no measured baseline yet -> falls back to the largest (128k).
+    assert T.tier_time_budget_s("1m") == 4.0 * 488.1
+    assert T.tier_rss_limit_bytes("1m") == int(2.0 * 7377 * mib)
+
+
+def test_tier_budget_overrides_win():
+    # The CLI flags (--time-budget-s / --rss-limit-bytes) override defaults.
+    import falsification.tiers as T
+    assert T.tier_time_budget_s("16k", override=12.5) == 12.5
+    assert T.tier_time_budget_s("1m", override=7.0) == 7.0
+    assert T.tier_rss_limit_bytes("128k", override=4096) == 4096
+
+
+def test_write_tier_failure_persists_inconclusive_record(tmp_path):
+    # §2.6 rule 5: a tier whose child died is written INCONCLUSIVE with the
+    # child's tier_status, plus the budget record (M4).
+    import json
+    import falsification.harness as H
+    import falsification.tiers as T
+    path = tmp_path / "k4_big_hybrid__16k.json"
+    report = {"tier_status": "timeout", "peak_rss_bytes": 123,
+              "exitcode": -9, "error": "child exceeded timeout"}
+    out = H.write_tier_failure(
+        "k4_big_hybrid", "16k", "timeout", "child exceeded timeout",
+        path=path, data_rule=T.DATA_RULE_GUTENBERG_INBOOK, n_eval=T.N_EVAL,
+        budget={"time_budget_s": 1142.0,
+                "rss_limit_bytes": 2 * 2317 * 1024 * 1024,
+                "time_budget_multiplier": T.TIME_BUDGET_MULTIPLIER},
+        report=report)
+    assert out == path
+    data = json.loads(path.read_text())
+    assert data["verdict"] == "INCONCLUSIVE"
+    assert data["tier_status"] == "timeout"
+    assert data["tier"] == "16k"
+    assert data["tier_request"] == "16k"
+    assert data["context_length"] == T.TIERS["16k"].context_length
+    assert data["extrapolated"] is False
+    assert data["kill"] is False
+    assert data["had_non_finite"] is False
+    assert data["data_rule"] == T.DATA_RULE_GUTENBERG_INBOOK
+    assert data["n_eval"] == T.N_EVAL
+    assert data["budget"]["time_budget_s"] == 1142.0
+    assert data["peak_rss_bytes"] == 123
+    assert data["child_exitcode"] == -9
+    assert "timeout" in data["verdict_reason"]
+
+
+def test_write_tier_failure_validates_tier_and_status(tmp_path):
+    import falsification.harness as H
+    with pytest.raises(ValueError):
+        H.write_tier_failure("k4_big_hybrid", "bogus", "timeout", "x",
+                             path=tmp_path / "x.json")
+    with pytest.raises(ValueError):
+        H.write_tier_failure("k4_big_hybrid", "16k", "bogus_status", "x",
+                             path=tmp_path / "x.json")
+
+
+def test_failure_record_round_trips_to_inconclusive_in_combine(tmp_path):
+    # The written failure JSON is the source of truth: read it back and fold
+    # it through combine_tier_verdicts -> INCONCLUSIVE (the exit-3 path).
+    import json
+    import falsification.harness as H
+    H.write_tier_failure("k4_big_hybrid", "16k", "timeout", "t",
+                         path=tmp_path / "a.json")
+    H.write_tier_failure("k4_big_hybrid", "128k", "oom", "m",
+                         path=tmp_path / "b.json")
+    entries = {}
+    for p in (tmp_path / "a.json", tmp_path / "b.json"):
+        d = json.loads(p.read_text())
+        entries[d["tier"]] = {"verdict": d["verdict"],
+                              "tier_status": d["tier_status"],
+                              "extrapolated": d["extrapolated"]}
+    r = H.combine_tier_verdicts(entries)
+    assert r["production_verdict"] == "INCONCLUSIVE"
+    assert r["exit_code"] == H.EXIT["INCONCLUSIVE"]
+    assert r["effective"] == {"16k": "INCONCLUSIVE", "128k": "INCONCLUSIVE"}
+
+
+def test_run_one_tier_child_enforces_timeout_and_writes_failure_record(
+        tmp_path, monkeypatch):
+    # M4 core fix: a long tier that blows its time budget is killed (the
+    # timeout is passed to run_phase_in_child) and the PARENT persists the
+    # INCONCLUSIVE record — the stale file was deleted before the spawn, so
+    # nothing would otherwise remain.
+    import json
+    import falsification.k4_big_hybrid as K4B
+    fake_path = tmp_path / "k4_big_hybrid__16k.json"
+    monkeypatch.setattr(K4B, "_tier_result_path", lambda tier: fake_path)
+    captured = {}
+
+    def spy(fn, args=(), timeout_s=None):
+        captured["timeout_s"] = timeout_s
+        # Child timed out and wrote no result file.
+        return {"tier_status": "timeout", "peak_rss_bytes": None,
+                "exitcode": -9, "error": "child exceeded timeout"}
+
+    monkeypatch.setattr(K4B, "run_phase_in_child", spy)
+    entry = K4B._run_one_tier_child("16k")
+    budget_s = K4B._tiers.tier_time_budget_s("16k")
+    # The per-tier time budget was enforced as the child timeout.
+    assert captured["timeout_s"] == budget_s
+    # The parent wrote the failure record (the delete-then-no-rewrite fix).
+    assert fake_path.exists()
+    data = json.loads(fake_path.read_text())
+    assert data["verdict"] == "INCONCLUSIVE"
+    assert data["tier_status"] == "timeout"
+    assert data["budget"]["time_budget_s"] == budget_s
+    assert data["budget"]["time_budget_multiplier"] == K4B._tiers.TIME_BUDGET_MULTIPLIER
+    assert data["budget"]["time_budget_overridden"] is False
+    # The combine entry reflects the failure.
+    assert entry["verdict"] == "INCONCLUSIVE"
+    assert entry["tier_status"] == "timeout"
+
+
+def test_run_one_tier_child_smoke_writes_no_failure_record(tmp_path, monkeypatch):
+    # Smoke guard: a failure write for smoke would clobber the committed
+    # baseline (results/k4_big_hybrid.json), so smoke never gets one — and
+    # never gets a timeout (today's exact behaviour).
+    import falsification.k4_big_hybrid as K4B
+    fake_path = tmp_path / "k4_big_hybrid.json"  # the smoke result path
+    monkeypatch.setattr(K4B, "_tier_result_path", lambda tier: fake_path)
+    captured = {}
+
+    def spy(fn, args=(), timeout_s=None):
+        captured["timeout_s"] = timeout_s
+        return {"tier_status": "ok", "peak_rss_bytes": None,
+                "exitcode": 0, "error": None}
+
+    monkeypatch.setattr(K4B, "run_phase_in_child", spy)
+    entry = K4B._run_one_tier_child("smoke")
+    # No timeout for smoke, and no failure file written.
+    assert captured["timeout_s"] is None
+    assert not fake_path.exists()
+    # No file -> _tier_entry_from_run maps the clean-but-fileless child to
+    # not_applicable / INCONCLUSIVE (unchanged behaviour).
+    assert entry["verdict"] == "INCONCLUSIVE"
+    assert entry["tier_status"] == "not_applicable"
 
 
 # ===========================================================================

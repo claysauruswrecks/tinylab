@@ -111,6 +111,71 @@ LADDER_LENGTHS: tuple[int, ...] = (32_768, 65_536, 262_144, 524_288)
 # Recorded in every tier result.
 N_EVAL = 4
 
+# ---------------------------------------------------------------------------
+# Per-tier time / memory budgets (plan section 2.6 rule 4; review item M4).
+#
+# Rule: a tier's time budget is a fixed multiple of that tier's baseline wall
+# time on the reference machine; the RSS limit is a multiple of the baseline
+# peak RSS. Both multiples are recorded so the rule is reproducible.
+#
+# Baselines are the issue #7-gate ladder run of K4-big (the registered suite
+# reference, note N4) on the reference machine (Apple M4 Max, 16 cores,
+# 48 GiB, torch_threads 12), verified against:
+#   - falsification/results/k4_big_hybrid__{16k,128k}.json  -> elapsed_s
+#   - wiki/research-logs/2026-12-30-long-context-tier-baseline.md:87-91 -> peak RSS
+# The 1m tier has no measured baseline (it is untrained and returns through
+# the 0-window guard in ~0 s), so it inherits the largest measured baseline
+# as a generous bound. Re-measure once the smoke-recipe protocol (plan
+# section 2.4 rule 6b) gives 1m a real run.
+# ---------------------------------------------------------------------------
+
+TIME_BUDGET_MULTIPLIER = 4.0
+RSS_LIMIT_MULTIPLIER = 2.0
+
+_MIB = 1024 * 1024
+
+# Measured baseline wall time (seconds) and peak RSS (bytes) per tier.
+TIER_BASELINE_WALL_S: dict[str, float] = {"16k": 285.5, "128k": 488.1}
+TIER_BASELINE_RSS_BYTES: dict[str, int] = {
+    "16k": 2317 * _MIB,
+    "128k": 7377 * _MIB,
+}
+
+
+def _fallback_baseline(table: dict) -> float:
+    """Largest measured baseline — the bound for tiers with no measurement."""
+    return max(table.values()) if table else 0.0
+
+
+def tier_time_budget_s(tier: str, override: float | None = None) -> float:
+    """Wall-clock budget for one tier, in seconds (plan section 2.6 rule 4).
+
+    ``override`` (the --time-budget-s CLI flag) wins when given. Otherwise
+    the budget is ``TIME_BUDGET_MULTIPLIER`` x the tier's measured baseline
+    wall time; a tier with no baseline (1m) uses the largest measured one.
+    """
+    if override is not None:
+        return float(override)
+    baseline = TIER_BASELINE_WALL_S.get(tier)
+    if baseline is None:
+        baseline = _fallback_baseline(TIER_BASELINE_WALL_S)
+    return TIME_BUDGET_MULTIPLIER * baseline
+
+
+def tier_rss_limit_bytes(tier: str, override: int | None = None) -> int:
+    """Peak-RSS limit for one tier, in bytes (plan section 2.6 rule 4).
+
+    ``override`` (the --rss-limit-bytes CLI flag) wins when given. Otherwise
+    the limit is ``RSS_LIMIT_MULTIPLIER`` x the tier's measured baseline peak
+    RSS; a tier with no baseline (1m) uses the largest measured one.
+    """
+    if override is not None:
+        return int(override)
+    baseline = TIER_BASELINE_RSS_BYTES.get(tier)
+    if baseline is None:
+        baseline = int(_fallback_baseline(TIER_BASELINE_RSS_BYTES))
+    return int(RSS_LIMIT_MULTIPLIER * baseline)
+
 # Position-bucket edges for bpb-by-bucket (plan section 2.5 metric 5):
 # [0,64), [64,1K), [1K,4K), [4K,16K), [16K,32K), [32K,64K), [64K,128K),
 # [128K,256K), [256K,512K), [512K,1M). "K" is binary (1K = 1024), the same
