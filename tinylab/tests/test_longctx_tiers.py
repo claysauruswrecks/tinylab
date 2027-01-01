@@ -1551,3 +1551,111 @@ def test_timers_reject_bad_input():
         LCM.time_decode(lambda: None, n_tokens=-5)
     with pytest.raises(ValueError):
         LCM.time_decode_steps(lambda: None, steps=2)  # < 3 timed steps
+
+
+# ===========================================================================
+# Issue #17 task 4f — the decode two-path runner (the §2.5 decision). Times
+# BOTH decode paths, each isolated in its own N2 child, and flows the timing
+# back through a JSON verdict file (run_phase_in_child does not return the
+# child fn's value). Until #18 merges the default path is the baseline (N5),
+# stamped with the infer.py blob SHA; a signal-killed path is INCONCLUSIVE.
+# ===========================================================================
+
+
+def test_decode_child_worker_writes_ok_verdict(monkeypatch, tmp_path):
+    # The child worker times the decode and writes an ok verdict with the timing.
+    import falsification.longctx_metrics as LCM
+    seq = iter([0.0, 1.0, 1.0, 3.0, 2.0, 5.0])  # warm-up untimed -> times [1, 2, 3]
+    monkeypatch.setattr(LCM.time, "perf_counter", lambda: next(seq))
+    verdict_path = str(tmp_path / "verdict.json")
+    calls = []
+    LCM._decode_child_worker(
+        lambda: calls.append(1), verdict_path, n_tokens=16, warmup=1, repeats=3,
+    )
+    assert len(calls) == 1 + 3              # warm-up + 3 timed
+    verdict = json.loads((tmp_path / "verdict.json").read_text())
+    assert verdict["ok"] is True
+    assert verdict["timing"]["metric"] == "decode"
+    assert verdict["timing"]["n_tokens"] == 16
+    assert verdict["timing"]["median_s"] == 2.0
+    assert verdict["timing"]["tok_s"] == 8.0   # 16 / 2
+
+
+def test_decode_child_worker_error_writes_verdict_and_reraises(tmp_path):
+    # M1: a decode that raises writes an error verdict AND re-raises, so the
+    # child wrapper records path_status "error" instead of a silent ok.
+    import falsification.longctx_metrics as LCM
+    verdict_path = str(tmp_path / "verdict.json")
+
+    def boom():
+        raise ValueError("decode exploded")
+
+    with pytest.raises(ValueError, match="decode exploded"):
+        LCM._decode_child_worker(boom, verdict_path, n_tokens=16, warmup=1, repeats=3)
+    verdict = json.loads((tmp_path / "verdict.json").read_text())
+    assert verdict["ok"] is False
+    assert "ValueError" in verdict["error"]
+    assert "decode exploded" in verdict["error"]
+
+
+def test_decode_child_worker_steps_protocol(monkeypatch, tmp_path):
+    # S2: the 1M step protocol routes through time_decode_steps and states the
+    # step count in the verdict.
+    import falsification.longctx_metrics as LCM
+    seq = iter([0.5 * i for i in range(17)])
+    monkeypatch.setattr(LCM.time, "perf_counter", lambda: next(seq))
+    verdict_path = str(tmp_path / "verdict.json")
+    LCM._decode_child_worker(
+        lambda: None, verdict_path, n_tokens=1000, steps_protocol=True, steps=8, warmup=1,
+    )
+    verdict = json.loads((tmp_path / "verdict.json").read_text())
+    assert verdict["ok"] is True
+    assert verdict["timing"]["protocol"] == "s2_steps"
+    assert verdict["timing"]["steps"] == 8
+
+
+def test_read_decode_verdict_handles_missing_corrupt_valid(tmp_path):
+    # The verdict channel is the written JSON; a missing or corrupt file is
+    # simply "no timing", never an exception.
+    import falsification.longctx_metrics as LCM
+    assert LCM.read_decode_verdict(str(tmp_path / "nope.json")) is None
+    corrupt = tmp_path / "corrupt.json"
+    corrupt.write_text("not json{{{")
+    assert LCM.read_decode_verdict(str(corrupt)) is None
+    valid = tmp_path / "valid.json"
+    valid.write_text('{"ok": true, "timing": {"tok_s": 5.0}}')
+    assert LCM.read_decode_verdict(str(valid)) == {"ok": True, "timing": {"tok_s": 5.0}}
+
+
+def test_run_decode_two_path_default_ok_recurrent_signal(tmp_path):
+    # THE task-4 two-path test: both paths run in their own child. The default
+    # path completes (ok + timing); the recurrent path is SIGKILLed (OOM style)
+    # and is INCONCLUSIVE (signal, no timing). N5 stamps the infer.py blob SHA
+    # and marks the default path the baseline until #18 merges.
+    import falsification.longctx_metrics as LCM
+    ok_path = functools.partial(time.sleep, 0.01)          # zero-arg, picklable
+    kill_path = functools.partial(signal.raise_signal, signal.SIGKILL)
+    infer_file = tmp_path / "infer.py"
+    infer_file.write_text("# stand-in infer entry point for the blob SHA\n")
+    verdict_dir = tmp_path / "verdicts"
+    verdict_dir.mkdir()
+    result = LCM.run_decode_two_path(
+        ok_path, kill_path,
+        n_tokens=8,
+        infer_path=str(infer_file),
+        verdict_dir=str(verdict_dir),
+    )
+    # Default path: ok, with timing from the verdict channel.
+    assert result["default_path"]["path"] == "default"
+    assert result["default_path"]["path_status"] == "ok"
+    assert result["default_path"]["timing"] is not None
+    assert result["default_path"]["timing"]["metric"] == "decode"
+    # Recurrent path: signal-killed -> INCONCLUSIVE, no timing.
+    assert result["recurrent_path"]["path"] == "recurrent"
+    assert result["recurrent_path"]["path_status"] == "signal"
+    assert result["recurrent_path"]["timing"] is None
+    # N5 stamp + issue link + baseline marker.
+    assert len(result["infer_blob_sha"]) == 40
+    assert result["decode_issue_link"] == "#18"
+    assert result["baseline_path"] == "default"
+    assert result["protocol"] == "timed_repeats"

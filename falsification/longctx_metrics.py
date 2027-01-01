@@ -24,14 +24,17 @@ Slices landed in this file so far:
       negative control constants;
     * 4e — the generic prefill / decode throughput timers (§2.5 metrics 2 & 3):
       warm-up + >=3 timed repeats via ``timed_repeats``, tok/s conversion, and
-      the S2 1M step protocol (tok/s = 1 / median step time).
+      the S2 1M step protocol (tok/s = 1 / median step time);
+    * 4f — the decode two-path runner: runs BOTH decode paths each in its own
+      N2 child, times them with the generic timers, and flows the timing back
+      through a JSON verdict file; stamps the infer.py blob SHA (N5) and marks
+      the default path as the baseline until #18 merges.
 
 The remaining model-dependent runners — the needle scoring forward pass (M5),
-the chunked memory logit scorer (S6), and the two-path decode runner over
-``tinylab/infer.py`` (which wires the generic timers + the N2 wrapper to a real
-model) — build on these and land in later slices. (The per-phase peak-RSS child
-runner, M4/N1, already lives in ``falsification/run_all.py`` as
-``run_phase_in_child``.)
+the chunked memory logit scorer (S6), and the composition-config baseline
+runner that supplies the real infer.generate callables to the two-path runner —
+build on these and land in later slices. (The per-phase peak-RSS child runner,
+M4/N1, already lives in ``falsification/run_all.py`` as ``run_phase_in_child``.)
 
 Conventions (plan §2.5 "Timing hygiene", falsification-battery skill §11):
     * ``time.perf_counter``, raw seconds; round only the FINAL tok/s.
@@ -77,6 +80,8 @@ __all__ = [
     "time_prefill",
     "time_decode",
     "time_decode_steps",
+    "read_decode_verdict",
+    "run_decode_two_path",
 ]
 
 # ---------------------------------------------------------------------------
@@ -596,4 +601,154 @@ def time_decode_steps(step_fn, *, steps: int = 8, warmup: int = 1) -> dict:
         "repeats": stats["repeats"],
         "warmup": stats["warmup"],
         "tok_s": tok_s,
+    }
+
+
+# ---------------------------------------------------------------------------
+# §2.5 metric 3 — the decode two-path runner (the §2.5 decision, Task 4).
+#
+# Times BOTH decode paths — the default full-prefix path (use_recurrent=False)
+# and the recurrent path (use_recurrent=True) — each isolated in its own child
+# process. A child killed by a signal (OOM) is INCONCLUSIVE because no exception
+# reaches the parent (N2); an in-process exception writes path_status "error"
+# (M1).
+#
+# N5 scoping: until #18 merges, the DEFAULT-path timing is the valid baseline,
+# stamped with the infer.py blob SHA (infer_blob_sha); the recurrent path and
+# generated-token quality are INCONCLUSIVE. Both paths still run so the record
+# shows what was attempted and why it is inconclusive.
+#
+# Timing flow-back: run_phase_in_child carries peak RSS + tier_status but NOT
+# the child fn's return value (the child reports only {peak_rss_raw, pid,
+# error} over a queue). So the child's timing result travels back through a
+# JSON verdict file — the verdict channel — which the parent reads after the
+# child exits. This matches the standing decision: the verdict channel is the
+# written JSON, not the child exit code.
+#
+# This is the MODEL-INDEPENDENT orchestration. Supplying the real infer.generate
+# callables (the composition-config baseline runner) is a Task 5 concern; the
+# caller hands in the two zero-arg, picklable decode callables.
+# ---------------------------------------------------------------------------
+
+
+def _decode_child_worker(
+    decode_fn,
+    verdict_path: str,
+    *,
+    n_tokens: int,
+    steps_protocol: bool = False,
+    steps: int = 8,
+    warmup: int = 1,
+    repeats: int = 3,
+) -> None:
+    """Run the timed decode in the child and write the verdict to verdict_path.
+
+    Module-level so the spawn context can re-import it. ``decode_fn`` is the
+    zero-arg model-work callable (the pinned greedy generate for ONE path).
+
+    On success the verdict is ``{"ok": True, "timing": {...}}``. On failure the
+    exception is recorded as ``{"ok": False, "error": ...}`` and then RE-RAISED,
+    so run_phase_in_child still records the error and decode_path_status maps
+    the path to status "error" (M1). A verdict write that fails never masks the
+    original exception.
+    """
+    import json
+
+    try:
+        if steps_protocol:
+            timing = time_decode_steps(decode_fn, steps=steps, warmup=warmup)
+        else:
+            timing = time_decode(decode_fn, n_tokens, warmup=warmup, repeats=repeats)
+        verdict = {"ok": True, "timing": timing}
+    except Exception as exc:  # noqa: BLE001 - record, then re-raise (M1)
+        try:
+            with open(verdict_path, "w", encoding="utf-8") as fh:
+                json.dump({"ok": False, "error": f"{type(exc).__name__}: {exc}"}, fh)
+        except OSError:
+            pass  # a bad verdict path must not mask the original exception
+        raise
+    with open(verdict_path, "w", encoding="utf-8") as fh:
+        json.dump(verdict, fh)
+
+
+def read_decode_verdict(verdict_path: str) -> dict | None:
+    """Read a child decode verdict file; ``None`` when missing or corrupt.
+
+    The verdict channel is the written JSON (not the child exit code), so a
+    missing or unparseable verdict simply means "no timing to report" — the
+    path_status from decode_path_status is the authoritative outcome.
+    """
+    import json
+
+    try:
+        with open(verdict_path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def run_decode_two_path(
+    default_decode_fn,
+    recurrent_decode_fn,
+    *,
+    n_tokens: int,
+    infer_path: str,
+    verdict_dir: str,
+    steps_protocol: bool = False,
+    steps: int = 8,
+    warmup: int = 1,
+    repeats: int = 3,
+    timeout_s: float | None = None,
+) -> dict:
+    """Task 4 decode two-path: time BOTH decode paths, each in its own child.
+
+    ``default_decode_fn`` and ``recurrent_decode_fn`` are zero-arg, picklable
+    model-work callables (the pinned greedy ``infer.generate`` for each path).
+    Each runs inside ``run_decode_path`` (the N2 child wrapper), so a child
+    killed by OOM/timeout is INCONCLUSIVE rather than a crash, and an in-process
+    exception becomes path_status "error" (M1).
+
+    The per-path timing travels back through a JSON verdict file (the verdict
+    channel); ``timing`` is ``None`` whenever the child died or raised.
+
+    Returns a combined payload: per-path child result + path_status + timing,
+    plus the ``infer.py`` blob SHA stamp (N5) and the ``#18`` issue link.
+    ``baseline_path`` is ``"default"`` — until #18 merges the default-path
+    timing is the only valid baseline (N5).
+    """
+    import functools
+    import os
+
+    def run_one(decode_fn, path_name: str) -> dict:
+        verdict_path = os.path.join(verdict_dir, f"decode_{path_name}_verdict.json")
+        try:
+            os.remove(verdict_path)  # never read a stale verdict
+        except FileNotFoundError:
+            pass
+        worker = functools.partial(
+            _decode_child_worker,
+            decode_fn,
+            verdict_path,
+            n_tokens=n_tokens,
+            steps_protocol=steps_protocol,
+            steps=steps,
+            warmup=warmup,
+            repeats=repeats,
+        )
+        child_result = run_decode_path(worker, timeout_s=timeout_s)
+        verdict = read_decode_verdict(verdict_path)
+        timing = verdict.get("timing") if verdict and verdict.get("ok") else None
+        return {"path": path_name, **child_result, "timing": timing}
+
+    default_result = run_one(default_decode_fn, "default")
+    recurrent_result = run_one(recurrent_decode_fn, "recurrent")
+    return {
+        "infer_blob_sha": infer_blob_sha(infer_path),
+        "decode_issue_link": DECODE_ISSUE_LINK,
+        "n_tokens": n_tokens,
+        "protocol": "s2_steps" if steps_protocol else "timed_repeats",
+        "baseline_path": "default",  # N5: default-path timing is the baseline
+        "default_path": default_result,
+        "recurrent_path": recurrent_result,
     }
