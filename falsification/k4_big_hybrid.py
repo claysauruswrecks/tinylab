@@ -60,6 +60,7 @@ import math
 
 import numpy as np
 import torch
+import torch.nn.functional as F
 
 set_torch_threads(12)
 
@@ -70,12 +71,18 @@ from falsification.harness import (
     EXIT, PRODUCTION_TIERS, RESULTS, SEEDS, assert_split, base_payload,
     combine_tier_verdicts, finish, write_tier_failure,
 )
+# Timing hygiene for the rule-6(a) throughput protocol (plan §2.4 rule 6a,
+# §2.5 "Timing hygiene"): 1 warm-up + >= 3 timed repeats, median + spread.
+# This is the first RUNNER-side import of longctx_metrics — the module was
+# built + unit-tested in slice 4 but never wired into a runner (review M1).
+from falsification.longctx_metrics import TOK_S_ROUNDED_DP, timed_repeats
 
 # Reuse K4's audit-fixed hybrid/net/training pieces (they are memory-agnostic:
 # the hybrid consumes PRECOMPUTED memory logits, so swapping SimpleMemory for
 # HashNGramBaseline only changes how those logits are produced).
 from falsification.k4_hybrid import (
-    EPOCHS, HybridModel, NetOnly, create_standard_model, train_and_eval,
+    EPOCHS, LR, HybridModel, NetOnly, create_standard_model, iterate_chunks,
+    train_and_eval,
 )
 
 # One fresh child per tier (run_all.run_phase_in_child): an OOM / timeout /
@@ -157,6 +164,100 @@ def tier_in_book_split(corpus: bytes, seq_len: int) -> tuple[bytes, bytes]:
     train = corpus[:NET_TRAIN_BYTES]
     test = corpus[NET_TRAIN_BYTES:NET_TRAIN_BYTES + test_bytes]
     return train, test
+
+
+def eval_at_length(model: torch.nn.Module, mem_logits: torch.Tensor,
+                   test_tokens: torch.Tensor, seq_len: int) -> dict:
+    """Evaluate an ALREADY-TRAINED model at context length ``seq_len``.
+
+    Plan §2.4 rule 6(b) length extrapolation (review M6): the smoke-trained
+    model is evaluated at the tier length with NO further training, so the
+    quality number is an extrapolation (``trained_at`` < ``seq_len``), never
+    a fresh fit at L. Mirrors ``k4_hybrid.train_and_eval``'s evaluation loop
+    exactly — all positions of every chunk, full-chunk cross-entropy over
+    ``[T, 256]`` — but skips the training loop, so the model is untouched.
+
+    ``mem_logits`` must be aligned with ``test_tokens`` under the same
+    convention as ``precompute_mem_logits`` (position t predicts token t+1).
+    Returns ``{"bpb", "tokens", "seq_len"}``; ``bpb`` is ``inf`` when the
+    test slice yields no full ``seq_len`` window.
+    """
+    device = next(model.parameters()).device
+    total_lp = 0.0
+    tokens_eval = 0
+    with torch.no_grad():
+        for start, x, y in iterate_chunks(test_tokens, seq_len):
+            x = x.to(device)
+            y = y.to(device)
+            mem = mem_logits[start:start + seq_len].unsqueeze(0).to(device)
+            logits = model(x, mem)
+            log_probs = F.log_softmax(logits.reshape(-1, 256), dim=-1)
+            target_lp = log_probs.gather(1, y.reshape(-1, 1)).squeeze(1)
+            total_lp += target_lp.sum().item()
+            tokens_eval += y.numel()
+    bpb = -total_lp / (tokens_eval * math.log(2)) if tokens_eval else float("inf")
+    return {"bpb": bpb, "tokens": tokens_eval, "seq_len": seq_len}
+
+
+def train_throughput_at_length(model: torch.nn.Module, mem_logits: torch.Tensor,
+                               train_tokens: torch.Tensor, seq_len: int,
+                               *, warmup: int = 1, steps: int = 3) -> dict:
+    """Rule 6(a) throughput protocol: time fixed optimizer steps at length L.
+
+    Plan §2.4 rule 6(a) (review M6 / M1): 1 warm-up + ``steps`` (>= 3) timed
+    optimizer steps, each processing one ``seq_len`` window, under the §2.5
+    timing hygiene (``longctx_metrics.timed_repeats``). Reports train wall
+    tok/s = ``seq_len / median step time``. **No quality claim comes from
+    this protocol** — it answers "can we step at L, and how fast", not "is
+    the model any good at L" (``quality_claim`` is stamped False).
+
+    The model IS trained by this (weights move), so a caller that needs a
+    clean model for the quality protocol must evaluate quality first or pass
+    a separate model. Chunk slicing + device moves happen OUTSIDE the timed
+    region; only the forward/backward/step is timed. Raises ``ValueError``
+    when the train slice yields fewer than ``warmup + steps`` windows.
+    """
+    if steps < 3:
+        raise ValueError("timing hygiene requires >= 3 timed steps")
+    device = next(model.parameters()).device
+    optimizer = torch.optim.Adam(model.parameters(), lr=LR)
+    # Pre-cut + move the chunks we will step on (setup stays OUT of the
+    # timed region — rule #11: diagnostics never inflate the throughput).
+    chunks = []
+    for start, x, y in iterate_chunks(train_tokens, seq_len):
+        if len(chunks) >= warmup + steps:
+            break
+        chunks.append((x.to(device), y.to(device),
+                       mem_logits[start:start + seq_len].unsqueeze(0).to(device)))
+    if len(chunks) < warmup + steps:
+        raise ValueError(
+            f"throughput protocol needs >= {warmup + steps} windows at "
+            f"seq_len {seq_len}, got {len(chunks)}")
+    cursor = {"i": 0}
+
+    def one_step():
+        x, y, mem = chunks[cursor["i"]]
+        cursor["i"] += 1
+        optimizer.zero_grad()
+        logits = model(x, mem)
+        loss = F.cross_entropy(logits.reshape(-1, 256), y.reshape(-1))
+        loss.backward()
+        optimizer.step()
+
+    stats = timed_repeats(one_step, warmup=warmup, repeats=steps)
+    median_s = stats["median_s"]
+    tok_s = round(seq_len / median_s, TOK_S_ROUNDED_DP) if median_s > 0 else None
+    return {
+        "protocol": "fixed_step_train_throughput",
+        "seq_len": seq_len,
+        "warmup": stats["warmup"],
+        "steps": stats["repeats"],
+        "median_step_s": median_s,
+        "spread_s": stats["spread_s"],
+        "step_times_s": stats["times_s"],
+        "tok_s": tok_s,
+        "quality_claim": False,  # rule 6a: throughput only, never quality
+    }
 
 
 def _run_smoke() -> None:
