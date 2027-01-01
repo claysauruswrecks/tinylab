@@ -21,13 +21,17 @@ Slices landed in this file so far:
     * 4d — the multi-key needle / NIAH probe pieces (M5): needle depths,
       passkey generation, the continuous paired answer-byte bpb gate, the
       Wilson interval for the secondary recall number, and the positive /
-      negative control constants.
+      negative control constants;
+    * 4e — the generic prefill / decode throughput timers (§2.5 metrics 2 & 3):
+      warm-up + >=3 timed repeats via ``timed_repeats``, tok/s conversion, and
+      the S2 1M step protocol (tok/s = 1 / median step time).
 
-The remaining model-dependent runners — the prefill / decode timers, the
-needle scoring forward pass (M5), the chunked memory logit scorer (S6), and
-the two-path decode runner over ``tinylab/infer.py`` — build on these and land
-in later slices. (The per-phase peak-RSS child runner, M4/N1, already lives in
-``falsification/run_all.py`` as ``run_phase_in_child``.)
+The remaining model-dependent runners — the needle scoring forward pass (M5),
+the chunked memory logit scorer (S6), and the two-path decode runner over
+``tinylab/infer.py`` (which wires the generic timers + the N2 wrapper to a real
+model) — build on these and land in later slices. (The per-phase peak-RSS child
+runner, M4/N1, already lives in ``falsification/run_all.py`` as
+``run_phase_in_child``.)
 
 Conventions (plan §2.5 "Timing hygiene", falsification-battery skill §11):
     * ``time.perf_counter``, raw seconds; round only the FINAL tok/s.
@@ -69,6 +73,10 @@ __all__ = [
     "generate_passkeys",
     "paired_answer_bpb",
     "wilson_interval",
+    "TOK_S_ROUNDED_DP",
+    "time_prefill",
+    "time_decode",
+    "time_decode_steps",
 ]
 
 # ---------------------------------------------------------------------------
@@ -486,3 +494,106 @@ def wilson_interval(successes: int, n: int, z: float = 1.96) -> tuple[float, flo
     # Clamp to [0, 1]: a proportion's confidence interval cannot leave the valid
     # range; floating point can nudge a bound a hair outside it at k=0 / k=n.
     return (max(0.0, center - margin), min(1.0, center + margin))
+
+
+# ---------------------------------------------------------------------------
+# §2.5 metrics 2 & 3 — prefill and decode throughput timers.
+#
+# Both wrap ONE model-work callable in the timing-hygiene protocol (1 warm-up,
+# >= 3 timed repeats, median + spread, via timed_repeats) and convert the
+# median seconds to tok/s. The timed region wraps ONLY the model callable, so
+# diagnostics (causality, overlap, needle setup, ...) run outside it and can
+# never inflate the reported throughput (rule #11). Raw seconds stay unrounded;
+# only the final tok/s is rounded, per the timing-hygiene rule.
+#
+# These are the GENERIC timers the harness provides. The model-specific wiring
+# — which forward / generate callable to pass, the pinned greedy decode kwargs,
+# the recurrent vs default path split, and the #18 INCONCLUSIVE handling —
+# lands in the two-path decode runner slice, NOT here, so these stay pure.
+# ---------------------------------------------------------------------------
+
+# tok/s rounding precision (4 dp). Matches the codebase's bpb convention and is
+# far finer than any real decode cadence, so it never changes a comparison.
+TOK_S_ROUNDED_DP = 4
+
+
+def _throughput(fn, n_tokens: int, *, warmup: int, repeats: int, metric: str) -> dict:
+    """Shared core for the prefill / decode timers.
+
+    Runs ``fn`` (model work ONLY) under the timing-hygiene protocol and returns
+    the result block with ``tok_s = n_tokens / median_s``. ``fn`` is the only
+    thing timed; any diagnostics the runner does stay outside this call.
+    """
+    stats = timed_repeats(fn, warmup=warmup, repeats=repeats)
+    median_s = stats["median_s"]
+    tok_s = (
+        round(n_tokens / median_s, TOK_S_ROUNDED_DP) if median_s > 0 else None
+    )
+    return {
+        "metric": metric,
+        "n_tokens": n_tokens,
+        "median_s": median_s,
+        "spread_s": stats["spread_s"],
+        "times_s": stats["times_s"],
+        "repeats": stats["repeats"],
+        "warmup": stats["warmup"],
+        "tok_s": tok_s,
+    }
+
+
+def time_prefill(forward_fn, n_tokens: int, *, warmup: int = 1, repeats: int = 3) -> dict:
+    """Metric 2 — prefill tok/s: ONE forward pass over an n_tokens prompt.
+
+    ``forward_fn`` must do only the forward pass (model work); diagnostics run
+    outside. Wrapped in the timing-hygiene protocol; ``tok_s = n_tokens /
+    median_s``.
+    """
+    if n_tokens <= 0:
+        raise ValueError(f"n_tokens must be positive, got {n_tokens}")
+    return _throughput(
+        forward_fn, n_tokens, warmup=warmup, repeats=repeats, metric="prefill"
+    )
+
+
+def time_decode(decode_fn, n_tokens: int, *, warmup: int = 1, repeats: int = 3) -> dict:
+    """Metric 3 — decode tok/s: generate n_tokens via the model's sequential
+    decode path (whatever path the model exposes).
+
+    ``decode_fn`` must do only the decode (model work); diagnostics run outside.
+    Wrapped in the timing-hygiene protocol; ``tok_s = n_tokens / median_s``.
+    The decode kwargs (greedy / temperature 0, no EOS stop, fixed
+    max_new_tokens) are pinned by the CALLER so every repeat emits exactly
+    n_tokens.
+    """
+    if n_tokens <= 0:
+        raise ValueError(f"n_tokens must be positive, got {n_tokens}")
+    return _throughput(
+        decode_fn, n_tokens, warmup=warmup, repeats=repeats, metric="decode"
+    )
+
+
+def time_decode_steps(step_fn, *, steps: int = 8, warmup: int = 1) -> dict:
+    """S2 — the 1M decode protocol: time ``steps`` individual decode steps after
+    warm-up and report ``tok_s = 1 / median(step time)``.
+
+    Used at 1M (and any tier where generating the full N-token batch three or
+    more times would blow the time budget). ``step_fn`` must do exactly ONE
+    sequential decode step (model work only). The step count is stated in the
+    result (S2) so a reader can see the protocol that produced the number.
+    """
+    if steps < 3:
+        raise ValueError("S2 step protocol needs >= 3 timed steps")
+    stats = timed_repeats(step_fn, warmup=warmup, repeats=steps)
+    median_s = stats["median_s"]
+    tok_s = round(1.0 / median_s, TOK_S_ROUNDED_DP) if median_s > 0 else None
+    return {
+        "metric": "decode",
+        "protocol": "s2_steps",
+        "steps": steps,
+        "median_s": median_s,
+        "spread_s": stats["spread_s"],
+        "times_s": stats["times_s"],
+        "repeats": stats["repeats"],
+        "warmup": stats["warmup"],
+        "tok_s": tok_s,
+    }

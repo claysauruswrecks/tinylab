@@ -1468,3 +1468,86 @@ def test_needle_control_constants():
     # A 10%-depth needle at 16k is 1638 B out — beyond K4-big's 192-byte reach
     # by construction, which is why K4-big is the declared expected-null control.
     assert LCM.needle_depths(16384)[0] > LCM.K4_BIG_RECEPTIVE_FIELD_BYTES
+
+
+# ===========================================================================
+# Issue #17 task 4e — generic prefill / decode throughput timers (plan §2.5
+# metrics 2 & 3, timing-hygiene rule #11, S2). The timers wrap ONE model-work
+# callable in the warm-up + >=3 timed-repeat protocol and convert median
+# seconds to tok/s; the timed region excludes diagnostics. Tested with a fixed
+# perf_counter so median / spread / tok/s are exact.
+# ===========================================================================
+
+
+def test_time_prefill_tok_s_and_hygiene(monkeypatch):
+    import falsification.longctx_metrics as LCM
+    # Warm-up untimed, then 3 timed forward passes; fixed clock -> [1, 2, 3].
+    seq = iter([0.0, 1.0, 1.0, 3.0, 2.0, 5.0])
+    monkeypatch.setattr(LCM.time, "perf_counter", lambda: next(seq))
+    calls = []
+    res = LCM.time_prefill(lambda: calls.append(1), n_tokens=16384, warmup=1, repeats=3)
+    assert len(calls) == 1 + 3            # warm-up runs but is untimed
+    assert res["metric"] == "prefill"
+    assert res["median_s"] == 2.0         # median([1, 2, 3])
+    assert res["spread_s"] == 2.0         # 3 - 1
+    assert res["tok_s"] == 8192.0         # 16384 / 2
+
+
+def test_decode_timer_excludes_diagnostics(monkeypatch):
+    # Rule #11: the timer times ONLY the model callable; diagnostics the runner
+    # does separately are outside the timed region and never inflate tok/s.
+    import falsification.longctx_metrics as LCM
+    seq = iter([0.0, 2.0, 2.0, 6.0, 4.0, 10.0])  # 3 pairs -> [2, 4, 6]
+    monkeypatch.setattr(LCM.time, "perf_counter", lambda: next(seq))
+    model_calls = []
+    diag_calls = []
+
+    def model_work():
+        model_calls.append(1)
+
+    def diagnostic():  # runner-side; NOT handed to the timer
+        diag_calls.append(1)
+
+    res = LCM.time_decode(model_work, n_tokens=64, warmup=1, repeats=3)
+    assert len(model_calls) == 1 + 3     # warm-up + 3 timed model calls only
+    assert diag_calls == []              # diagnostics never touched by the timer
+    assert res["metric"] == "decode"
+    assert res["median_s"] == 4.0        # median([2, 4, 6])
+    assert res["tok_s"] == 16.0          # 64 / 4
+
+
+def test_time_decode_tok_s_and_rounding(monkeypatch):
+    import falsification.longctx_metrics as LCM
+    seq = iter([0.0, 2.0, 2.0, 5.0, 4.0, 8.0])  # 3 pairs -> [2, 3, 4]
+    monkeypatch.setattr(LCM.time, "perf_counter", lambda: next(seq))
+    res = LCM.time_decode(lambda: None, n_tokens=1000, warmup=0, repeats=3)
+    assert res["metric"] == "decode"
+    assert res["median_s"] == 3.0
+    assert res["spread_s"] == 2.0
+    assert res["tok_s"] == 333.3333      # 1000 / 3 rounded to 4 dp
+
+
+def test_decode_step_protocol_s2(monkeypatch):
+    # S2: at 1M time 8 steps after warm-up (the default); tok/s = 1 / median
+    # step time; the step count is stated in the result.
+    import falsification.longctx_metrics as LCM
+    seq = iter([0.5 * i for i in range(17)])  # each timed pair differs by 0.5
+    monkeypatch.setattr(LCM.time, "perf_counter", lambda: next(seq))
+    calls = []
+    res = LCM.time_decode_steps(lambda: calls.append(1), warmup=1)  # steps=8
+    assert len(calls) == 1 + 8            # warm-up + 8 timed steps
+    assert res["metric"] == "decode"
+    assert res["protocol"] == "s2_steps"
+    assert res["steps"] == 8              # step count stated (S2)
+    assert res["median_s"] == 0.5
+    assert res["tok_s"] == 2.0            # 1 / 0.5
+
+
+def test_timers_reject_bad_input():
+    import falsification.longctx_metrics as LCM
+    with pytest.raises(ValueError):
+        LCM.time_prefill(lambda: None, n_tokens=0)
+    with pytest.raises(ValueError):
+        LCM.time_decode(lambda: None, n_tokens=-5)
+    with pytest.raises(ValueError):
+        LCM.time_decode_steps(lambda: None, steps=2)  # < 3 timed steps
