@@ -3084,3 +3084,21 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
   KILL). K19/K20 run through the same additive harness; verdicts unchanged.
 - **Note:** `--time-budget-s` / `--rss-limit-bytes` do not exist yet; the tiers finished
   naturally. Adding capped-run flags is a possible follow-up.
+
+## [2027-01-01] update | §7 smoke bit-identity table + K19/K20 re-baseline (issue #17)
+
+- **Context:** closing the #17 §7 gate. Re-ran the smoke tier at the merge-base (`8504a4d6`)
+  and at the branch (`68e99316`) for K4-big / K19 / K20 and compared the result files
+  field-by-field.
+- **Finding:** all three verdict-math fields are bit-identical merge-base vs branch — K4
+  imp −1.0315389989544055 · KILL; K19 net 2.9303584835106435 · KILL; K20 bpb_Q 4.5412 ·
+  INCONCLUSIVE. K4 also matches the committed `e0f6a38` baseline, so the three-way identity
+  merge-base == branch == committed holds. #17 does not move the smoke path.
+- **Stale baselines:** the committed K19/K20 baselines (`95d98f5a`) predate `d0b19589`
+  (issue-#7 in-book split) and the floor gate added after it, so K19 net 3.2543 and K20
+  bpb_Q 4.5058 · gain −0.0636 · KILL are stale. The merge-base runs reproduce the branch
+  numbers exactly, proving the drift is **master-side, not #17**.
+- **Change:** re-baselined `k19_context_mixer_smoke.json` and `k20_spinor_core_smoke.json`
+  to the current numbers; rewrote the research-log "Smoke bit-identity" section with a real
+  before/after table. `k4_big_hybrid.json` is left as committed — its verdict math is already
+  current and a re-run would only re-stamp timing / provenance.

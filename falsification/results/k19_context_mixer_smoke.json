@@ -12,15 +12,15 @@
   "env": {
     "python": "3.14.6",
     "cpu_count": 16,
-    "git_commit": "95d98f5a",
+    "git_commit": "68e99316",
     "torch": "2.15.0",
     "torch_threads": 12
   },
-  "t0": 1798605399.178266,
+  "t0": 1798805559.9303539,
   "corpus_sha256": "087414f9a611f785d4023b0e540023bb62687012a09bc0ae97ed08ad9da1b070",
   "memory_order": 5,
-  "memory_train_bytes": 1048576,
-  "memory_mib": 10.24,
+  "memory_train_bytes": 262144,
+  "memory_mib": 4.79,
   "weak_memory_train_bytes": 262144,
   "weak_memory_mib": 4.79,
   "net_train_bytes": 262144,
@@ -41,43 +41,44 @@
     "kill_gain": 0.005,
     "weak_setting": "reported, not verdict-bearing"
   },
-  "mean_bpb_A": 2.5628566548447136,
-  "mean_bpb_B": 2.887488854027292,
-  "mean_bpb_C": 2.984695718555824,
-  "mean_net_bpb": 3.2543274379045184,
-  "mean_gate_alpha": 0.158,
+  "mean_bpb_A": 2.4005088240340506,
+  "mean_bpb_B": 2.927505509883608,
+  "mean_bpb_C": 2.7183964381664816,
+  "mean_net_bpb": 2.9303584835106435,
+  "mean_gate_alpha": 0.1751,
   "gains": [
-    -0.32463219918257824
+    -0.31788761413243094
   ],
-  "mean_gain": -0.32463219918257824,
+  "mean_gain": -0.31788761413243094,
   "gain_std": null,
   "above_noise": false,
   "weak": {
-    "mean_bpb_A": 2.7821,
-    "mean_bpb_B": 3.3597,
-    "mean_bpb_C": 3.1713,
-    "mean_gain": -0.3892000000000002
+    "mean_bpb_A": 2.4005,
+    "mean_bpb_B": 2.9275,
+    "mean_bpb_C": 2.7184,
+    "mean_gain": -0.31789999999999985
   },
   "per_seed": [
     {
       "seed": 42,
-      "net_bpb": 3.2543,
-      "net_s": 48.7,
+      "net_bpb": 2.9304,
+      "net_s": 43.6421,
+      "inf_s": 0.2345,
       "ckpt_sha256": null,
-      "gate_alpha": 0.158,
-      "bpb_A": 2.5629,
-      "bpb_B": 2.8875,
-      "bpb_C": 2.9847,
-      "mixer_s": 61.7,
+      "gate_alpha": 0.1751,
+      "bpb_A": 2.4005,
+      "bpb_B": 2.9275,
+      "bpb_C": 2.7184,
+      "mixer_s": 47.2,
       "weak": {
         "gate_alpha": 0.1751,
-        "bpb_A": 2.7821,
-        "bpb_B": 3.3597,
-        "bpb_C": 3.1713
+        "bpb_A": 2.4005,
+        "bpb_B": 2.9275,
+        "bpb_C": 2.7184
       }
     }
   ],
-  "overlap_fraction": 0.0039,
+  "overlap_fraction": 0.0028,
   "notes": [
     "Arm A uses log-prob currency (alpha*net_logp + (1-alpha)*blend_logp); K4-big mixed raw net logits with memory log-probs. All K19 arms share log-prob currency so the comparison isolates the mixer.",
     "Arm A's gate is fit post-hoc on the frozen net (K4-big learned its gate jointly during training).",
@@ -88,9 +89,17 @@
     "Gate/mixer fit on the train window uses in-sample memory features (K4-big setup); test evaluation is out-of-sample. Conditions are identical across arms A/B/C."
   ],
   "smoke": true,
-  "elapsed_s": 176.6,
+  "wall_tok_s": {
+    "net": {
+      "train_tok_s": 12013.3,
+      "infer_tok_s": 279503.1,
+      "threads": 12
+    }
+  },
+  "elapsed_s": 143.4,
   "verdict": "KILL",
-  "verdict_reason": "mean gain -0.3246 < 0.005",
+  "verdict_reason": "mean gain -0.3179 < 0.005",
   "kill": true,
-  "git_commit": "95d98f5a"
+  "had_non_finite": false,
+  "git_commit": "68e99316"
 }

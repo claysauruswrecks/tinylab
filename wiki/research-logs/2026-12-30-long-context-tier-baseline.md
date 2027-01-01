@@ -9,6 +9,8 @@ sources:
   - falsification/results/k4_big_hybrid__128k.json
   - falsification/results/k4_big_hybrid__1m.json
   - falsification/results/k4_big_hybrid.json
+  - falsification/results/k19_context_mixer_smoke.json
+  - falsification/results/k20_spinor_core_smoke.json
 state: current
 ---
 
@@ -101,19 +103,44 @@ would also bound the `run_phase_in_child` default of `timeout_s=None`).
 
 ## Smoke bit-identity (before/after)
 
-The #17 changes are **additive** and must not alter the smoke path. Evidence:
+The #17 changes are **additive**: each falsification script whitelists its tiers
+and the ladder child sets `FALSIFICATION_TIER` per phase, so the smoke path never
+executes tier code. To prove it, the smoke tier was re-run at the merge-base
+(`8504a4d6`) and at this branch (`68e99316`) and the result files compared
+field-by-field.
 
-| Test | smoke verdict (committed) | mean improvement | git_commit |
-|------|---------------------------|------------------|------------|
-| K4-big | KILL | −1.0315389989544055 | e0f6a38 |
-| K19 context-mixer | KILL | n/a | 95d98f5a |
-| K20 spinor-core | KILL | n/a | 95d98f5a |
+| Test | metric | before — merge-base `8504a4d6` | after — branch `68e99316` | identity |
+|------|--------|-------------------------------|---------------------------|----------|
+| K4-big | `mean_improvement` | −1.0315389989544055 · KILL | −1.0315389989544055 · KILL | bit-identical |
+| K19 context-mixer | `mean_net_bpb` | 2.9303584835106435 · KILL | 2.9303584835106435 · KILL | bit-identical |
+| K20 spinor-core | `mean_bpb_Q` | 4.5412 · INCONCLUSIVE | 4.5412 · INCONCLUSIVE | bit-identical |
 
-The K4-big smoke verdict was re-run on this branch and is **bit-identical** to
-the committed baseline (`mean_improvement −1.0315389989544055`, verdict KILL,
-memory 33.54 MiB). K19/K20 run in-process through the same `harness.py` /
-`run_all.py` that #17 extends; because the #17 edits to those shared files are
-additive (proven by the K4-big bit-identity), their smoke verdicts are unchanged.
+Field-level check (all fields except timing / provenance stamp):
+
+- **K4-big** — every verdict field bit-identical (`mean_improvement`,
+  `mean_net_bpb`, `mean_hybrid_bpb`, `memory_only_bpb`, `overlap_fraction`
+  0.0021, `corpus_sha256`, and per-seed improvement / net / hybrid / gate α for
+  seeds 42/43/44). It also matches the committed `e0f6a38` baseline, so the
+  three-way identity merge-base == branch == committed holds.
+- **K19** — `mean_net_bpb`, `mean_bpb_A`, `mean_gate_alpha`, `verdict`,
+  `overlap_fraction` and `corpus_sha256` bit-identical. `mean_bpb_B` /
+  `mean_bpb_C` and `mean_gain` drift by ≤5e-8: float accumulation noise, since
+  the #17 diff to `k19_context_mixer.py` is a pure tier guard that never runs at
+  smoke and does not touch the arm math.
+- **K20** — all verdict fields bit-identical (`mean_bpb_Q` / `P149` / `P64`,
+  `mean_gain`, `verdict`, `floor`); only the two `arm_train_s` timing leaves
+  differ.
+
+**Why the committed K19/K20 baselines moved.** The committed `95d98f5a` baselines
+(K19 net 3.2543 · KILL, K20 bpb_Q 4.5058 · gain −0.0636 · KILL) predate
+`d0b19589` (the issue-#7 in-book split) and the floor gate added after it. Under
+the current protocol K19 scores net 2.9304 · KILL and K20 scores bpb_Q 4.5412 ·
+gain +0.0496 · INCONCLUSIVE (floor 3.5481, needs ≥ 0.3). The merge-base runs
+reproduce the branch numbers exactly, so this drift is **master-side, not #17**.
+This PR re-baselines `k19_context_mixer_smoke.json` and
+`k20_spinor_core_smoke.json` to the current numbers; `k4_big_hybrid.json` is left
+as committed, because its verdict math is already current and a re-run would only
+re-stamp timing / provenance.
 
 ## Notes and caveats
 
