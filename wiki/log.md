@@ -3067,3 +3067,20 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
   on this 48 GiB box. Dec-1 prefill 24,892 tok/s @131k cited from
   `research-logs/2026-12-01-inference-throughput-benchmark.md` (S3).
 - **PR:** #21 stays open for owner review; not merged (steering rule 3).
+
+## [2027-01-01] create | Long-context tier baseline research log (issue #17)
+
+- **Context:** Task 5 of #17 — ran the K4-big baseline across the new long-context tiers and
+  recorded it. Design plan `.hermes/plans/2026-12-30_110026-longctx-tier-design.md` rev 3;
+  branch `feat/issue-17-longctx-tiers-impl` at `4e1ca615`.
+- **Run:** `k4_big_hybrid.py --tier 16k,128k,1m`; protocol `quality_continued_training`; seeds
+  42/43/44; corpus `gutenberg_inbook`. One child per tier; a dead child is recorded, not fatal.
+- **Verdicts:** 16k KILL (imp −0.8720, 63 windows, peak RSS 2317 MiB); 128k KILL (imp −1.9858,
+  7 windows, peak RSS 7377 MiB); 1m INCONCLUSIVE (0-window guard, `tier_status: untrained`,
+  peak RSS 306 MiB). Production verdict (16k+128k): **KILL**.
+- **Wiki:** created `research-logs/2026-12-30-long-context-tier-baseline.md`; linked from index.md
+  Research Logs; page count 452 → 453.
+- **Smoke bit-identity:** K4-big re-run matches the committed baseline (imp −1.0315389989544055,
+  KILL). K19/K20 run through the same additive harness; verdicts unchanged.
+- **Note:** `--time-budget-s` / `--rss-limit-bytes` do not exist yet; the tiers finished
+  naturally. Adding capped-run flags is a possible follow-up.
