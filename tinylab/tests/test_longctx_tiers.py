@@ -1059,3 +1059,118 @@ def test_main_cli_wins_over_env_and_unknown_tier_exits_2(monkeypatch):
     with pytest.raises(SystemExit) as ei:
         K4B.main()
     assert ei.value.code == 2
+
+
+# ===========================================================================
+# Slice 4a — long-context metrics foundation (plan §2.5, Task 4)
+# ===========================================================================
+# Pure, model-independent pieces: position-bucket bpb + join-offset exclusion,
+# the timing-hygiene repeat wrapper, and the non-smoke gate.
+
+def test_position_buckets_match_plan_spec():
+    # §2.5 metric 5 bucket list, verbatim, in bytes.
+    import falsification.longctx_metrics as LCM
+    assert LCM.POSITION_BUCKETS == (
+        (0, 64), (64, 1024), (1024, 4096), (4096, 16384), (16384, 32768),
+        (32768, 65536), (65536, 131072), (131072, 262144), (262144, 524288),
+        (524288, 1048576),
+    )
+    assert LCM.JOIN_EXCLUSION_BYTES == 64
+    assert LCM.BUCKET_BPB_SCOPE == "no-degradation-only"
+
+
+def test_buckets_for_tier_uses_only_buckets_inside_length():
+    import falsification.longctx_metrics as LCM
+    # 16k tier -> [0,64) [64,1K) [1K,4K) [4K,16K); the next starts at 16384.
+    assert LCM.buckets_for_tier(16384) == [
+        (0, 64), (64, 1024), (1024, 4096), (4096, 16384),
+    ]
+    # 128k tier -> 7 buckets (start < 131072).
+    assert len(LCM.buckets_for_tier(131072)) == 7
+    # 1m tier -> all 10.
+    assert len(LCM.buckets_for_tier(1048576)) == 10
+
+
+def test_metrics_enabled_gate_smoke():
+    # smoke stays bit-identical -> no metric executes there; every other tier runs.
+    import falsification.longctx_metrics as LCM
+    assert LCM.metrics_enabled("smoke") is False
+    for tier in ("16k", "128k", "1m"):
+        assert LCM.metrics_enabled(tier) is True
+
+
+def test_join_excluded_mask_marks_sixty_four_bytes_and_clips():
+    import falsification.longctx_metrics as LCM
+    mask = LCM.join_excluded_mask(10, [2])  # exclude [2, 66) clipped to [2, 10)
+    assert mask == [False, False] + [True] * 8
+    # negative offset ignored; offset past the end contributes nothing
+    assert LCM.join_excluded_mask(4, [-5]) == [False] * 4
+    assert LCM.join_excluded_mask(4, [99]) == [False] * 4
+    assert LCM.join_excluded_mask(0, [0]) == []
+
+
+def test_bucket_bpb_mean_per_bucket():
+    import falsification.longctx_metrics as LCM
+    seq_len = 16384
+    values = [1.0] * 64 + [2.0] * (seq_len - 64)
+    out = LCM.bucket_bpb(values, seq_len)
+    assert out["[0,64)"] == {"mean_bpb": 1.0, "n": 64}
+    assert out["[64,1024)"]["mean_bpb"] == 2.0
+    assert out["[64,1024)"]["n"] == 1024 - 64
+
+
+def test_bucket_bpb_excludes_join_region():
+    import falsification.longctx_metrics as LCM
+    # join at offset 2 with the 64-byte exclusion swallows positions 2..9.
+    values = [1.0] * 10
+    out = LCM.bucket_bpb(values, 10, join_offsets=[2])
+    assert out["[0,64)"] == {"mean_bpb": 1.0, "n": 2}  # only positions 0,1 scored
+
+
+def test_bucket_bpb_ignores_positions_past_seq_len():
+    import falsification.longctx_metrics as LCM
+    values = [1.0] * 20
+    out = LCM.bucket_bpb(values, 10)  # seq_len=10 -> only positions 0..9
+    assert out["[0,64)"]["n"] == 10
+
+
+def test_bucket_bpb_uses_distinct_values_to_prove_exclusion():
+    import falsification.longctx_metrics as LCM
+    # positions 100..163 carry a spiked bpb; a join at 100 must drop them.
+    values = [2.0] * 1024
+    for p in range(100, 164):
+        values[p] = 10.0
+    out = LCM.bucket_bpb(values, 1024, join_offsets=[100])
+    assert out["[64,1024)"]["mean_bpb"] == 2.0  # spike excluded
+    # without the join the spike would raise the mean
+    out_nojoin = LCM.bucket_bpb(values, 1024)
+    assert out_nojoin["[64,1024)"]["mean_bpb"] > 2.0
+
+
+def test_timed_repeats_warmup_and_repeat_count():
+    import falsification.longctx_metrics as LCM
+    calls = []
+    res = LCM.timed_repeats(lambda: calls.append(1), warmup=2, repeats=3)
+    assert len(calls) == 2 + 3          # warm-up is untimed but still runs
+    assert res["repeats"] == 3
+    assert res["warmup"] == 2
+    assert len(res["times_s"]) == 3
+    assert res["spread_s"] >= 0.0
+    assert min(res["times_s"]) <= res["median_s"] <= max(res["times_s"])
+
+
+def test_timed_repeats_rejects_fewer_than_three():
+    import falsification.longctx_metrics as LCM
+    with pytest.raises(ValueError):
+        LCM.timed_repeats(lambda: None, repeats=2)
+
+
+def test_timed_repeats_median_and_spread_are_exact(monkeypatch):
+    # Drive perf_counter with a fixed sequence so median/spread are exact.
+    import falsification.longctx_metrics as LCM
+    seq = iter([0.0, 2.0, 1.0, 4.0, 3.0, 7.0])  # 3 timed pairs -> [2, 3, 4]
+    monkeypatch.setattr(LCM.time, "perf_counter", lambda: next(seq))
+    res = LCM.timed_repeats(lambda: None, warmup=0, repeats=3)
+    assert res["times_s"] == [2.0, 3.0, 4.0]
+    assert res["median_s"] == 3.0
+    assert res["spread_s"] == 2.0
