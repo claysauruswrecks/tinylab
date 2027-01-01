@@ -36,12 +36,16 @@ __all__ = [
     "JOIN_EXCLUSION_BYTES",
     "BUCKET_BPB_SCOPE",
     "SMOKE_TIER",
+    "ROPE_SCALING_POLICIES",
     "metrics_enabled",
     "bucket_label",
     "buckets_for_tier",
     "join_excluded_mask",
     "bucket_bpb",
     "timed_repeats",
+    "extrapolation_flag",
+    "infer_blob_sha",
+    "longctx_env_stamp",
 ]
 
 # ---------------------------------------------------------------------------
@@ -172,4 +176,91 @@ def timed_repeats(fn, warmup: int = 1, repeats: int = 3) -> dict:
         "times_s": times,
         "repeats": len(times),
         "warmup": max(0, int(warmup)),
+    }
+
+
+# ---------------------------------------------------------------------------
+# §2.5 metric 7 / §2.9 (S1) — environment stamp for long-tier results.
+#
+# log_env() already stamps python / cpu_count / git_commit / torch / threads.
+# A long-tier result must ADD the long-context provenance that log_env() does
+# not know about: the position-encoding policy, whether we are evaluating past
+# the trained length, and the decode-path blob SHA (note N5). These functions
+# build that extra block; the runner merges it with log_env(). harness.py is
+# deliberately left untouched so the smoke payload stays byte-identical.
+# ---------------------------------------------------------------------------
+
+# §2.9 / S1 — the RoPE scaling policies a result may record. The production
+# composition config applies NONE (layer-0 SWA window 64 keeps relative
+# distances <= 64 and the cross-round chunk attention has no RoPE at all, so
+# the length risk lives in the SSD state, not in RoPE). Global-attention arms
+# (K41/K42) may need PI / NTK / YaRN when eval L exceeds trained_at.
+ROPE_SCALING_POLICIES = ("none", "PI", "NTK", "YaRN")
+
+
+def extrapolation_flag(trained_at: int, eval_L: int) -> bool:
+    """True when evaluating beyond the trained length (``eval_L > trained_at``).
+
+    §2.9: an extrapolated eval length is the condition under which a
+    global-attention arm needs YaRN/NTK treatment; the production SWA/no-RoPE
+    config records the flag but applies no scaling (its risk is SSD state).
+    """
+    return int(eval_L) > int(trained_at)
+
+
+def infer_blob_sha(infer_path: str) -> str:
+    """Git blob SHA of the inference entry point (note N5).
+
+    N5: until #18 merges, default-path decode timing is a valid baseline but
+    must be stamped with the ``infer.py`` blob SHA so a later re-baseline can
+    tell whether the numbers still describe the same code. Returns the 40-hex
+    ``git hash-object`` value; raises if the file is missing or the SHA is
+    malformed.
+    """
+    import subprocess
+
+    out = subprocess.run(
+        ["git", "hash-object", infer_path],
+        capture_output=True, text=True, check=True,
+    )
+    sha = out.stdout.strip()
+    if len(sha) != 40 or any(c not in "0123456789abcdef" for c in sha):
+        raise ValueError(f"unexpected blob SHA for {infer_path}: {sha!r}")
+    return sha
+
+
+def longctx_env_stamp(
+    tier: str,
+    eval_L: int,
+    trained_at: int,
+    rope_base: int,
+    rope_scaling: str | None,
+    data_rule: str,
+    n_rounds: int,
+    decode_path: str,
+    infer_sha: str | None = None,
+) -> dict:
+    """Long-context provenance block merged onto each long-tier result.
+
+    Records the §2.9 position-encoding policy, the extrapolation flag, and the
+    decode-path provenance (metric 7 + note N5). ``rope_scaling`` must be one
+    of :data:`ROPE_SCALING_POLICIES` or ``None`` (not applicable); anything
+    else is a contract violation and raises. ``infer_sha`` may be supplied by
+    the caller (e.g. computed once) or left ``None``.
+    """
+    if rope_scaling is not None and rope_scaling not in ROPE_SCALING_POLICIES:
+        raise ValueError(
+            f"rope_scaling {rope_scaling!r} not in {ROPE_SCALING_POLICIES}"
+        )
+    return {
+        "tier": tier,
+        "eval_L": int(eval_L),
+        "trained_at": int(trained_at),
+        "extrapolated": extrapolation_flag(trained_at, eval_L),
+        "rope_base": int(rope_base),
+        "rope_scaling": rope_scaling,
+        "data_rule": data_rule,
+        "n_rounds": int(n_rounds),
+        "decode_path": decode_path,
+        "infer_blob_sha": infer_sha,
     }

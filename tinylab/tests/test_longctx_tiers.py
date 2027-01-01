@@ -1174,3 +1174,83 @@ def test_timed_repeats_median_and_spread_are_exact(monkeypatch):
     assert res["times_s"] == [2.0, 3.0, 4.0]
     assert res["median_s"] == 3.0
     assert res["spread_s"] == 2.0
+
+
+# ===========================================================================
+# Slice 4b — long-context environment stamp (plan §2.5 metric 7, §2.9 S1, N5)
+# ===========================================================================
+# The provenance block a long-tier result must carry on top of log_env():
+# position-encoding policy, extrapolation flag, and the decode-path blob SHA.
+
+def test_extrapolation_flag():
+    import falsification.longctx_metrics as LCM
+    assert LCM.extrapolation_flag(65536, 131072) is True    # eval past trained
+    assert LCM.extrapolation_flag(131072, 131072) is False  # equal
+    assert LCM.extrapolation_flag(131072, 16384) is False   # shorter
+
+
+def test_longctx_env_stamp_production_config():
+    import falsification.longctx_metrics as LCM
+    stamp = LCM.longctx_env_stamp(
+        tier="128k", eval_L=131072, trained_at=65536,
+        rope_base=262144, rope_scaling="none",
+        data_rule="gutenberg_inbook", n_rounds=2,
+        decode_path="default", infer_sha="a" * 40,
+    )
+    assert stamp == {
+        "tier": "128k",
+        "eval_L": 131072,
+        "trained_at": 65536,
+        "extrapolated": True,
+        "rope_base": 262144,
+        "rope_scaling": "none",
+        "data_rule": "gutenberg_inbook",
+        "n_rounds": 2,
+        "decode_path": "default",
+        "infer_blob_sha": "a" * 40,
+    }
+
+
+def test_longctx_env_stamp_not_extrapolated_when_equal():
+    import falsification.longctx_metrics as LCM
+    stamp = LCM.longctx_env_stamp(
+        tier="16k", eval_L=16384, trained_at=16384, rope_base=262144,
+        rope_scaling=None, data_rule="gutenberg_tail", n_rounds=1,
+        decode_path="default",
+    )
+    assert stamp["extrapolated"] is False
+    assert stamp["rope_scaling"] is None      # None is allowed (not applicable)
+    assert stamp["infer_blob_sha"] is None    # optional, defaults to None
+
+
+def test_longctx_env_stamp_rejects_unknown_scaling_policy():
+    import falsification.longctx_metrics as LCM
+    with pytest.raises(ValueError):
+        LCM.longctx_env_stamp(
+            tier="1m", eval_L=1048576, trained_at=65536, rope_base=262144,
+            rope_scaling="Bogus", data_rule="x", n_rounds=1,
+            decode_path="default",
+        )
+    # every declared policy is accepted
+    for pol in LCM.ROPE_SCALING_POLICIES:
+        s = LCM.longctx_env_stamp(
+            tier="1m", eval_L=1048576, trained_at=65536, rope_base=262144,
+            rope_scaling=pol, data_rule="x", n_rounds=1, decode_path="default",
+        )
+        assert s["rope_scaling"] == pol
+
+
+def test_infer_blob_sha_is_40_hex_and_matches_git():
+    import subprocess
+    from pathlib import Path
+    import falsification.longctx_metrics as LCM
+    infer_py = str(Path(_REPO_ROOT) / "tinylab" / "infer.py")
+    sha = LCM.infer_blob_sha(infer_py)
+    assert len(sha) == 40
+    assert all(c in "0123456789abcdef" for c in sha)
+    # cross-check: the wrapper must return exactly what git hash-object reports
+    direct = subprocess.run(
+        ["git", "hash-object", infer_py],
+        capture_output=True, text=True, check=True,
+    ).stdout.strip()
+    assert sha == direct
