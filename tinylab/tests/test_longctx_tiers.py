@@ -1254,3 +1254,105 @@ def test_infer_blob_sha_is_40_hex_and_matches_git():
         capture_output=True, text=True, check=True,
     ).stdout.strip()
     assert sha == direct
+
+
+# ===========================================================================
+# Issue #17 task 4c — N2 decode-path wrapper (plan section 2.5 metric 3, N2)
+# ===========================================================================
+#
+# Each decode path runs in a child-process runner. run_decode_path maps that
+# child result onto the metric-3 path_status contract so an OOM kill, an
+# in-process exception, or a timeout is RECORDED, never a tier crash. The pure
+# mapper (decode_path_status) is tested on mock child results; the integration
+# (run_decode_path) is tested against real spawned children using the same
+# picklable callables as the metric-4 RSS tests above.
+
+def test_decode_path_status_ok():
+    import falsification.longctx_metrics as LCM
+    out = LCM.decode_path_status({"tier_status": "ok", "error": None, "exitcode": 0})
+    assert out["path_status"] == "ok"
+    assert out["signal"] is None
+    assert out["error"] is None
+    assert out["issue_link"] is None
+
+
+def test_decode_path_status_error_carries_issue_link():
+    # In-process exception in the child: tier_status stays "ok" but the child
+    # reported an error. path_status becomes "error" with the text + #18 link.
+    import falsification.longctx_metrics as LCM
+    out = LCM.decode_path_status({
+        "tier_status": "ok",
+        "error": "ValueError: decode boom",
+        "exitcode": 0,
+    })
+    assert out["path_status"] == "error"
+    assert out["error"] == "ValueError: decode boom"
+    assert out["issue_link"] == "#18"
+
+
+def test_decode_path_status_signal_names_the_signal():
+    # Signal death (OOM-killer style): negative exit code -> path_status
+    # "signal" plus the signal name (N2: no exception reaches the parent).
+    import falsification.longctx_metrics as LCM
+    out = LCM.decode_path_status({
+        "tier_status": "oom",
+        "error": "child killed by signal 9",
+        "exitcode": -9,
+    })
+    assert out["path_status"] == "signal"
+    assert out["signal"] == "SIGKILL"
+    assert out["issue_link"] is None
+
+
+def test_decode_path_status_timeout():
+    import falsification.longctx_metrics as LCM
+    out = LCM.decode_path_status({
+        "tier_status": "timeout",
+        "error": "child exceeded timeout of 0.3s and was killed",
+        "exitcode": None,
+    })
+    assert out["path_status"] == "timeout"
+    assert out["issue_link"] is None
+
+
+def test_decode_path_status_honors_custom_issue_link():
+    import falsification.longctx_metrics as LCM
+    out = LCM.decode_path_status(
+        {"tier_status": "ok", "error": "RuntimeError: x", "exitcode": 0},
+        issue_link="#99",
+    )
+    assert out["path_status"] == "error"
+    assert out["issue_link"] == "#99"
+
+
+def test_run_decode_path_error_path_writes_status_error():
+    # THE task-4 decode-wrapper test: a decode callable that raises inside the
+    # child must yield path_status "error" with the exception text and the #18
+    # link — not a crash. int("boom") is picklable (a local def is not).
+    import falsification.longctx_metrics as LCM
+    result = LCM.run_decode_path(functools.partial(int, "boom"))
+    assert result["path_status"] == "error"
+    assert "ValueError" in result["error"]
+    assert "boom" in result["error"]
+    assert result["issue_link"] == "#18"
+    # the child still reported its own peak RSS (metric 4 passes through)
+    assert result["peak_rss_bytes"] is not None
+
+
+def test_run_decode_path_signal_path_is_recorded_not_raised():
+    # A child killed by SIGKILL (OOM style) is recorded as path_status
+    # "signal"; run_decode_path itself does not raise.
+    import falsification.longctx_metrics as LCM
+    killer = functools.partial(signal.raise_signal, signal.SIGKILL)
+    result = LCM.run_decode_path(killer)
+    assert result["path_status"] == "signal"
+    assert result["signal"] == "SIGKILL"
+
+
+def test_run_decode_path_ok_path():
+    # A clean child yields path_status "ok" and passes the peak RSS through.
+    import falsification.longctx_metrics as LCM
+    result = LCM.run_decode_path(time.sleep, (0.01,))
+    assert result["path_status"] == "ok"
+    assert result["peak_rss_bytes"] is not None
+    assert result["exitcode"] == 0

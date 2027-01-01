@@ -11,15 +11,19 @@ HARD GATE — smoke stays bit-identical (plan §2.5 metric 6, Task 4):
     returns False for ``"smoke"`` and True otherwise; callers MUST skip all of
     this module's work at smoke. Nothing here may execute during a smoke run.
 
-Slice 4a (this file) holds the pure pieces:
-    * position-bucket bpb scoring with the join-offset exclusion (S5);
-    * the timing-hygiene repeat wrapper (warm-up + >=3 timed, median/spread);
-    * the non-smoke gate.
+Slices landed in this file so far:
+    * 4a — position-bucket bpb scoring with the join-offset exclusion (S5),
+      the timing-hygiene repeat wrapper (warm-up + >=3 timed, median/spread),
+      and the non-smoke gate;
+    * 4b — the long-context environment stamp (§2.5 metric 7, §2.9 S1, N5);
+    * 4c — the N2 decode-path wrapper: maps a child-process decode result onto
+      the metric-3 path_status contract (ok / signal / error / timeout).
 
-The model-dependent runners — prefill / decode timers, the per-phase peak-RSS
-child runner (M4/N1), the multi-key needle builder (M5), the chunked memory
-logit scorer (S6), and the two-path decode runner over ``tinylab/infer.py`` —
-build on these and land in later Task-4 slices.
+The remaining model-dependent runners — the prefill / decode timers, the
+multi-key needle builder (M5), the chunked memory logit scorer (S6), and the
+two-path decode runner over ``tinylab/infer.py`` — build on these and land in
+later slices. (The per-phase peak-RSS child runner, M4/N1, already lives in
+``falsification/run_all.py`` as ``run_phase_in_child``.)
 
 Conventions (plan §2.5 "Timing hygiene", falsification-battery skill §11):
     * ``time.perf_counter``, raw seconds; round only the FINAL tok/s.
@@ -46,6 +50,9 @@ __all__ = [
     "extrapolation_flag",
     "infer_blob_sha",
     "longctx_env_stamp",
+    "DECODE_ISSUE_LINK",
+    "decode_path_status",
+    "run_decode_path",
 ]
 
 # ---------------------------------------------------------------------------
@@ -264,3 +271,99 @@ def longctx_env_stamp(
         "decode_path": decode_path,
         "infer_blob_sha": infer_sha,
     }
+
+
+# ---------------------------------------------------------------------------
+# §2.5 metric 3 wrapper (note N2) — decode path_status mapping.
+#
+# Each decode path (default full-prefix, recurrent) runs inside a child-process
+# runner so a broken path is contained. run_all.run_phase_in_child already
+# isolates the child and reports its outcome (tier_status / error / exitcode);
+# this layer maps that result onto the metric-3 path_status contract. The tier
+# never crashes on a decode problem: every outcome is a RECORDED status.
+# ---------------------------------------------------------------------------
+
+# Decode paths are broken in the production config until #18 merges (§2.5
+# metric 3 hard dependency). The error path links the issue so a reader knows
+# why a decode path raised instead of producing tokens.
+DECODE_ISSUE_LINK = "#18"
+
+
+def _signal_name(exitcode: int | None) -> str | None:
+    """Signal name for a negative (signal-death) exit code, e.g. -9 -> SIGKILL.
+
+    Returns None when the exit code is not a signal death. A signal value the
+    platform's ``signal`` module does not know falls back to ``"signal N"``.
+    """
+    if exitcode is None or exitcode >= 0:
+        return None
+    import signal as _signal
+    try:
+        return _signal.Signals(-exitcode).name
+    except ValueError:
+        return f"signal {-exitcode}"
+
+
+def decode_path_status(child_result: dict, issue_link: str = DECODE_ISSUE_LINK) -> dict:
+    """Map a ``run_phase_in_child`` result onto the §2.5 metric-3 path_status.
+
+    Contract (plan §2.5 metric 3, note N2) — one decode path, one child:
+      * child ran clean                -> ``{"path_status": "ok"}``
+      * child killed by a signal (OOM) -> ``{"path_status": "signal", "signal": name}``
+      * in-process exception in child  -> ``{"path_status": "error"}`` + issue link
+      * child exceeded its timeout     -> ``{"path_status": "timeout"}``
+
+    Nothing here raises. The whole point of the wrapper is that a broken decode
+    path is recorded, never propagated — the tier stays up and the result JSON
+    carries the status (the §2.6 "never crash the tier" rule).
+    """
+    tier_status = child_result.get("tier_status")
+    error = child_result.get("error")
+    exitcode = child_result.get("exitcode")
+
+    if tier_status == "ok" and error is None:
+        return {"path_status": "ok", "signal": None, "error": None, "issue_link": None}
+    if tier_status == "oom":
+        # Signal death (e.g. the OOM killer's SIGKILL). No exception reaches
+        # the parent (N2); the negative exit code carries the signal number.
+        return {
+            "path_status": "signal",
+            "signal": _signal_name(exitcode),
+            "error": error,
+            "issue_link": None,
+        }
+    if tier_status == "timeout":
+        return {"path_status": "timeout", "signal": None, "error": error, "issue_link": None}
+    # tier_status == "ok" but the child reported an error: an in-process
+    # exception (or a child that exited without reporting). Either way the
+    # decode path did not complete in-process; #18 tracks the decode breakage.
+    return {
+        "path_status": "error",
+        "signal": None,
+        "error": error,
+        "issue_link": issue_link,
+    }
+
+
+def run_decode_path(
+    decode_fn,
+    args=(),
+    timeout_s: float | None = None,
+    issue_link: str = DECODE_ISSUE_LINK,
+) -> dict:
+    """Run one decode path in a fresh child and record its path_status (N2).
+
+    Wraps :func:`falsification.run_all.run_phase_in_child` so the decode path is
+    isolated: an OOM kill, an in-process exception, or a timeout becomes a
+    ``path_status`` value instead of a crash that would take the tier down. The
+    child's own peak RSS (metric 4) and exit code pass through unchanged.
+
+    ``decode_fn`` must be picklable (module-level function or
+    ``functools.partial``) because the spawn context re-imports it in the child.
+    """
+    # Lazy import: keeps this module import-light (run_all pulls in torch).
+    from falsification.run_all import run_phase_in_child
+
+    child_result = run_phase_in_child(decode_fn, args, timeout_s=timeout_s)
+    status = decode_path_status(child_result, issue_link=issue_link)
+    return {**child_result, **status}
