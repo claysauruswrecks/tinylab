@@ -277,3 +277,115 @@ def test_paired_gate_goes_negative_when_model_can_recall(mem, filler):
     assert bpb_true < 1.0  # copy-model recalls the true key
     paired = bpb_true - bpb_wrong
     assert paired < -5.0  # gate strongly negative on recall
+
+
+# ---------------------------------------------------------------------------
+# 5. Composition-config decode runner (plan §2.5 metric 3 / Task 4, M2)
+# ---------------------------------------------------------------------------
+
+def test_make_composition_decode_pair_pins_paths():
+    """make_composition_decode_pair returns (default=False, recurrent=True).
+
+    Each callable is a functools.partial of the module-level worker with
+    picklable args only (config dump + primitives) — the model is never
+    pickled, it is rebuilt inside each spawn child.
+    """
+    import pickle
+
+    from falsification import longctx_runners as R
+
+    config_dump = {"model": {"d_model": 8}}  # minimal; not validated here
+    default_fn, recurrent_fn = R.make_composition_decode_pair(
+        config_dump, "unicode", "hi", 16
+    )
+    # positional args: (config_dump, tokenizer_type, prompt_text, use_recurrent, n_tokens)
+    assert default_fn.args[3] is False  # default path = baseline (N5)
+    assert recurrent_fn.args[3] is True  # recurrent path (INCONCLUSIVE until #18)
+    assert default_fn.args[4] == 16  # n_tokens pinned on both
+    assert recurrent_fn.args[4] == 16
+    # survives the spawn boundary: pickle round-trip preserves the pinning
+    rt = pickle.loads(pickle.dumps(default_fn))
+    assert rt.args[3] is False
+    assert rt.args == default_fn.args
+
+
+def test_composition_decode_fn_builds_context_once_then_generates(monkeypatch):
+    """Lazy cache: the context is built ONCE (untimed warm-up), generate every call.
+
+    This is the timing-hygiene guarantee: timed_repeats runs the warm-up call
+    un timed, so the model rebuild (done on the first call) never enters the
+    timed region. Model build + generate are mocked — this tests the mechanism.
+    """
+    from falsification import longctx_runners as R
+    import tinylab.infer
+
+    build_calls = {"n": 0}
+    gen_calls = []
+
+    def fake_build(config_dump, tokenizer_type, prompt_text):
+        build_calls["n"] += 1
+        return {
+            "model": "MODEL",
+            "prompt_ids": "PROMPT",
+            "tokenizer": "TOK",
+            "tokenizer_type": tokenizer_type,
+        }
+
+    def fake_generate(model, prompt_ids, tokenizer, tokenizer_type, **kw):
+        gen_calls.append(
+            (model, tokenizer_type, kw.get("use_recurrent"),
+             kw.get("max_new_tokens"), kw.get("temperature"))
+        )
+        return (None, 0.0)
+
+    monkeypatch.setattr(R, "_build_decode_context", fake_build)
+    monkeypatch.setattr(tinylab.infer, "generate", fake_generate)
+    R._DECODE_CTX.clear()
+    try:
+        # the factory hands back zero-arg (after partial) callables, exactly as
+        # run_decode_two_path consumes them
+        default_fn, _recurrent_fn = R.make_composition_decode_pair(
+            {"model": {}}, "unicode", "hi", 8
+        )
+        for _ in range(4):  # 1 warm-up + 3 timed repeats
+            default_fn()
+    finally:
+        R._DECODE_CTX.clear()
+
+    assert build_calls["n"] == 1  # context built ONCE across all calls
+    assert len(gen_calls) == 4  # generate runs on every call
+    assert all(c[2] is False for c in gen_calls)  # use_recurrent pinned
+    assert all(c[3] == 8 for c in gen_calls)  # max_new_tokens pinned
+    assert all(c[4] == 0.0 for c in gen_calls)  # temperature 0.0 = greedy
+    assert all(c[0] == "MODEL" for c in gen_calls)  # reuses the cached context
+
+
+def test_config_dump_round_trips():
+    """The config DUMP that crosses the child boundary survives dump->validate."""
+    from tinylab.config import Config
+
+    c = Config()
+    dump = c.model_dump()
+    assert isinstance(dump, dict)
+    c2 = Config.model_validate(dump)
+    assert c2.model.d_model == c.model.d_model
+    assert c2.model.n_layers == c.model.n_layers
+
+
+def test_build_decode_context_rebuilds_real_composition_model():
+    """_build_decode_context rebuilds a real CompositionModel from a dump.
+
+    Fresh-init weights, no checkpoint (plan §2.8 / Open question 1 ANSWERED).
+    Uses the 'unicode' tokenizer (load_tokenizer returns (None, 'unicode')).
+    """
+    import torch
+
+    from falsification import longctx_runners as R
+    from tinylab.config import Config
+
+    ctx = R._build_decode_context(Config().model_dump(), "unicode", "hello")
+    assert isinstance(ctx["model"], torch.nn.Module)
+    assert sum(p.numel() for p in ctx["model"].parameters()) > 0
+    assert ctx["tokenizer_type"] == "unicode"
+    assert ctx["prompt_ids"] is not None
+    assert ctx["prompt_ids"].dtype == torch.long

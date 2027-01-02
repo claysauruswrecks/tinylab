@@ -23,12 +23,18 @@ Runners landed here so far
   per depth, the paired gate ``answer-byte bpb(true key) - (wrong key)`` with
   expected null 0, plus the in-receptive-field positive control and the
   secondary binary-recall number with a Wilson interval.
+* ``composition_decode_fn`` / ``make_composition_decode_pair`` — the
+  composition-config decode runner (metric 3 / Task 4, M2): the real
+  ``infer.generate`` callables that feed ``run_decode_two_path``. The model is
+  rebuilt INSIDE each spawn child from a picklable config DUMP (the model is
+  never pickled), lazily on the untimed warm-up call so the rebuild stays out
+  of the timed region.
 
-Still to land (later R3 increments): the composition-config decode runner (the
-real ``infer.generate`` / ``_generate_recurrent`` callables that feed
-``longctx_metrics.run_decode_two_path``) and the chunked memory-logit scorer
-(S6). They are deliberately NOT guessed here — the decode runner needs the
-production composition config pinned, and S6 needs its chunking spec confirmed.
+Still to land (later R3 increments): the chunked memory-logit scorer (S6) —
+``precompute_mem_logits`` allocates ``(n, 256)`` float32 (1 KiB/byte), so a
+long held-out slice must be scored in chunks to bound peak RSS. It is
+deliberately NOT guessed here; its chunking spec is confirmed against plan
+§2.5 metric 4 before it lands.
 
 Hard gate (plan §2.5 metric 6, falsification-battery skill §11)
 ---------------------------------------------------------------
@@ -59,6 +65,9 @@ __all__ = [
     "score_answer_bpb",
     "build_needle_window",
     "needle_recall_probe",
+    "composition_decode_fn",
+    "make_composition_decode_pair",
+    "_build_decode_context",
 ]
 
 _LN2 = math.log(2)
@@ -311,3 +320,132 @@ def needle_recall_probe(
         }
 
     return result
+
+
+# ---------------------------------------------------------------------------
+# Composition-config decode runner (plan §2.5 metric 3 / Task 4, review M2).
+#
+# ``run_decode_two_path`` (longctx_metrics) is the model-INDEPENDENT
+# orchestration: it takes two zero-arg, picklable decode callables and times
+# each in its own spawn child. This section supplies the REAL callables for the
+# production composition config.
+#
+# The picklability constraint (the flagged R3 blocker) is resolved by
+# parameterization: only a config DUMP (a plain dict from
+# ``Config.model_dump()``) + primitives cross the spawn boundary. The model is
+# NEVER pickled — it is rebuilt inside each child with
+# ``build_model(Config.model_validate(dump), "composition")``. Fresh-init
+# weights are valid for timing (plan §2.8 / Open question 1 ANSWERED), so no
+# checkpoint is loaded.
+#
+# Timing hygiene: ``timed_repeats`` runs the warm-up call UN timed, then times
+# the repeats. ``composition_decode_fn`` rebuilds its decode context lazily on
+# the FIRST call — the warm-up — and reuses it for the timed repeats, so the
+# model rebuild (and torch.compile warm-up) never enters the timed region.
+#
+# N5 scoping (until #18 merges): the DEFAULT path (use_recurrent=False) timing
+# is the only valid baseline; the recurrent path and generated-token quality are
+# INCONCLUSIVE. Both paths still run so the record shows what was attempted.
+# ---------------------------------------------------------------------------
+
+# Per-child lazy cache: (tokenizer_type, use_recurrent) -> decode context. A
+# spawn child re-imports this module, so the cache starts empty there; the
+# first (warm-up) call populates it and the timed repeats reuse it.
+_DECODE_CTX: dict = {}
+
+
+def _build_decode_context(
+    config_dump: dict, tokenizer_type: str, prompt_text: str
+) -> dict:
+    """Rebuild model + tokenizer + prompt INSIDE the decode child.
+
+    Only ``config_dump`` (a picklable dict) and primitives are passed across the
+    spawn boundary; the model is constructed here, never pickled. Imports are
+    function-local so importing this module stays cheap (no tinylab pull-in at
+    import time). Returns the context dict ``composition_decode_fn`` reuses.
+    """
+    from tinylab import infer
+    from tinylab.config import Config
+    from tinylab.train.models import build_model
+
+    config = Config.model_validate(config_dump)
+    model = build_model(config, "composition")
+    model.eval()
+    tokenizer, tt = infer.load_tokenizer(tokenizer_type)
+    prompt_ids = infer.build_prompt(prompt_text, tt, tokenizer)
+    return {
+        "model": model,
+        "prompt_ids": prompt_ids,
+        "tokenizer": tokenizer,
+        "tokenizer_type": tt,
+    }
+
+
+def composition_decode_fn(
+    config_dump: dict,
+    tokenizer_type: str,
+    prompt_text: str,
+    use_recurrent: bool,
+    n_tokens: int,
+) -> None:
+    """Zero-arg (after ``functools.partial``) decode callable for ONE path.
+
+    Module-level so the spawn context can re-import it. Rebuilds the decode
+    context lazily on the first call (the untimed warm-up), then runs the pinned
+    greedy ``infer.generate`` for exactly ``n_tokens`` new tokens. Decode kwargs
+    are pinned (temperature 0.0, no EOS stop, fixed max_new_tokens) so every
+    repeat emits exactly ``n_tokens`` — the caller (``time_decode``) owns the
+    timing; this function does model work ONLY.
+    """
+    from tinylab import infer
+
+    key = (tokenizer_type, bool(use_recurrent))
+    if key not in _DECODE_CTX:
+        _DECODE_CTX[key] = _build_decode_context(
+            config_dump, tokenizer_type, prompt_text
+        )
+    ctx = _DECODE_CTX[key]
+    infer.generate(
+        ctx["model"],
+        ctx["prompt_ids"],
+        ctx["tokenizer"],
+        ctx["tokenizer_type"],
+        max_new_tokens=n_tokens,
+        temperature=0.0,
+        use_recurrent=use_recurrent,
+    )
+
+
+def make_composition_decode_pair(
+    config_dump: dict,
+    tokenizer_type: str,
+    prompt_text: str,
+    n_tokens: int,
+) -> tuple:
+    """Return ``(default_decode_fn, recurrent_decode_fn)`` for the two paths.
+
+    Each is a ``functools.partial`` of the module-level ``composition_decode_fn``
+    with picklable args, so it survives the spawn boundary. ``use_recurrent``
+    is pinned per path: False = the default full-prefix path (the baseline, N5),
+    True = the recurrent O(1)-step path (INCONCLUSIVE until #18). Hand these to
+    ``longctx_metrics.run_decode_two_path``.
+    """
+    import functools
+
+    default_fn = functools.partial(
+        composition_decode_fn,
+        config_dump,
+        tokenizer_type,
+        prompt_text,
+        False,
+        n_tokens,
+    )
+    recurrent_fn = functools.partial(
+        composition_decode_fn,
+        config_dump,
+        tokenizer_type,
+        prompt_text,
+        True,
+        n_tokens,
+    )
+    return default_fn, recurrent_fn
