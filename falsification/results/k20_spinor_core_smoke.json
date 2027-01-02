@@ -12,11 +12,11 @@
   "env": {
     "python": "3.14.6",
     "cpu_count": 16,
-    "git_commit": "95d98f5a",
+    "git_commit": "68e99316",
     "torch": "2.15.0",
     "torch_threads": 12
   },
-  "t0": 1798607740.776702,
+  "t0": 1798804947.837456,
   "corpus_sha256": "087414f9a611f785d4023b0e540023bb62687012a09bc0ae97ed08ad9da1b070",
   "net_train_bytes": 262144,
   "math_gate": {
@@ -66,16 +66,16 @@
     "init": "per-byte params randn*0.1; omega=0.1; gamma_logit=2.2 (sigmoid~0.9, seq_backbone convention)",
     "assertions": "fresh-model assert_causal(t=64) + assert_mixing(t=32,100), both arms"
   },
-  "mean_bpb_Q": 4.5058,
-  "mean_bpb_P149": 4.4422,
-  "mean_bpb_P64": 4.488,
+  "mean_bpb_Q": 4.5412,
+  "mean_bpb_P149": 4.5908,
+  "mean_bpb_P64": 4.6732,
   "gains": [
-    -0.0636000000000001
+    0.049599999999999866
   ],
-  "mean_gain": -0.0636000000000001,
+  "mean_gain": 0.049599999999999866,
   "gain_std": null,
   "above_noise": false,
-  "q_norm_drift_max": 3.7550926208496094e-06,
+  "q_norm_drift_max": 2.2649765014648438e-06,
   "norm_ok": true,
   "per_seed": [
     {
@@ -102,14 +102,24 @@
           "assert_mixing_t100": "ok"
         }
       },
-      "bpb_Q": 4.5058,
-      "q_norm_drift": 3.7550926208496094e-06,
+      "arm_train_s": {
+        "Q": 11.1,
+        "P149": 9.9,
+        "P64": 2.3
+      },
+      "bpb_Q": 4.5412,
+      "q_norm_drift": 2.2649765014648438e-06,
       "norm_ok": true,
-      "bpb_P149": 4.4422,
-      "bpb_P64": 4.488
+      "bpb_P149": 4.5908,
+      "bpb_P64": 4.6732,
+      "arm_infer_s": {
+        "Q": 1.8,
+        "P149": 0.7,
+        "P64": 0.6
+      }
     }
   ],
-  "overlap_fraction": 0.0039,
+  "overlap_fraction": 0.0028,
   "notes": [
     "Optional PhaseBlock quat-mode arm skipped: seq_backbone.PhaseBlock has no quat mode; adding one would modify the shared causal backbone (K3/K6/K7), out of scope for K20.",
     "Training batches 16 chunks (1024 bytes) per optimizer step instead of K4's single-chunk batches (CPU budget); both arms get the identical protocol.",
@@ -120,9 +130,34 @@
     "Q norm drift is a health metric (plan line 320), not a verdict gate."
   ],
   "smoke": true,
-  "elapsed_s": 33.1,
-  "verdict": "KILL",
-  "verdict_reason": "mean gain -0.0636 < 0.01",
-  "kill": true,
-  "git_commit": "95d98f5a"
+  "wall_tok_s": {
+    "Q": {
+      "train_tok_s": 47207.6,
+      "infer_tok_s": 35846.2,
+      "threads": 12
+    },
+    "P149": {
+      "train_tok_s": 53100.7,
+      "infer_tok_s": 98375.5,
+      "threads": 12
+    },
+    "P64": {
+      "train_tok_s": 229591.0,
+      "infer_tok_s": 103643.3,
+      "threads": 12
+    }
+  },
+  "floor": {
+    "model": "order-2 byte count model, Laplace alpha=1.0",
+    "bpb": 3.5481,
+    "margin_bpb": 0.3,
+    "Q_beats_floor": false,
+    "P149_beats_floor": false
+  },
+  "elapsed_s": 28.4,
+  "verdict": "INCONCLUSIVE",
+  "verdict_reason": "undertrained: P149=4.5908, Q=4.5412 bpb do not beat floor 3.5481 by >=0.3 (was INCONCLUSIVE: mean gain +0.0496, noise rule False)",
+  "kill": false,
+  "had_non_finite": false,
+  "git_commit": "68e99316"
 }

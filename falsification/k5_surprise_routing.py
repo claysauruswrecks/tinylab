@@ -90,6 +90,7 @@ from tinylab.config import ModelConfig
 
 from falsification.data import load_corpus, overlap_fraction, set_seed
 from falsification.memory_model import CountMemory
+from falsification.harness import finish
 
 SEED = 42
 TRAIN_BYTES = 256 * 1024
@@ -99,6 +100,10 @@ EPOCHS = 2
 LR = 0.001
 MEMORY_CONTEXT = 64  # bytes of context fed to CountMemory.predict
 THRESHOLDS = [0.5, 0.6, 0.7, 0.8, 0.9]
+
+# Neural test; long-tier execution not wired in issue #17 — smoke only
+# until a later issue adds a long-context variant (plan 2.3).
+TIERS = ("smoke",)
 
 
 def create_standard_model() -> Model:
@@ -343,6 +348,29 @@ def run_k5() -> dict:
 
 
 def main() -> None:
+    # Issue #17 task 3b guard: run_all delivers the requested tier through
+    # the FALSIFICATION_TIER env variable (plan section 2.2). This test
+    # declares smoke only (TIERS above), so a request for any other tier
+    # is not applicable: write the result with tier_status "not_applicable"
+    # and exit 3 (INCONCLUSIVE), never 0 (plan section 2.3). The guard runs
+    # before any corpus or training work.
+    requested = [t.strip() for t in os.environ.get("FALSIFICATION_TIER", "smoke").split(",")]
+    requested = [t for t in requested if t] or ["smoke"]
+    if requested != ["smoke"]:
+        first_long = next((t for t in requested if t != "smoke"), "smoke")
+        finish(
+            "k5_surprise_routing",
+            {"test": "k5_surprise_routing",
+             "requested_tiers": requested,
+             "declared_tiers": list(TIERS)},
+            "INCONCLUSIVE",
+            "requested tier(s) " + ",".join(requested) + " are not declared "
+            "by this test; neural test — long-tier execution not wired in "
+            "issue #17, smoke only until a later issue adds a long-context "
+            "variant (plan 2.3)",
+            tier=first_long,
+            tier_status="not_applicable",
+        )
     print("=" * 70)
     print("K5: Surprise routing — skip the net when memory handles it")
     print("=" * 70)

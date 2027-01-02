@@ -25,6 +25,11 @@ lands"). All five must-fix items (M1–M5) and all six should-fix items (S1–S6
 nice-to-haves are adopted where cheap. Branch rebased onto master `729f4554` (merge of
 PR #27). Every new code anchor was re-verified against the working tree (§1.6).
 
+**Revision 3 (2026-12-31):** folds in the five non-blocking implementation notes (N1–N5)
+from the PR #21 final review (approved on content). These notes **override conflicting
+details** in this document (§0b). Implementation branch:
+`feat/issue-17-longctx-tiers-impl`, off master `8504a4d6`.
+
 ---
 
 ## 0. Review response (rev 2) — where each item is addressed
@@ -35,10 +40,10 @@ anchors were re-verified against the working tree before writing (§1.6).
 
 | Item | Fix (short) | Where |
 |---|---|---|
-| M1 — #18 dependency, decode crash | #18 named a hard dependency; each decode path wrapped (`path_status: "error"` → INCONCLUSIVE); bpb/needle scored with **teacher-forced logits**, not `generate`; pinned timing kwargs; `infer.py` blob SHA stamped; re-baseline planned after #18 | §2.5 metric 3, §2.6, §5 R6 |
+| M1 — #18 dependency, decode crash | #18 named a hard dependency; each decode path wrapped (`path_status: "error"` → INCONCLUSIVE) — refined by N2 (child-process runner) and N5 (default-path timing stays a valid baseline); bpb/needle scored with **teacher-forced logits**, not `generate`; pinned timing kwargs; `infer.py` blob SHA stamped; re-baseline planned after #18 | §2.5 metric 3, §2.6, §5 R6 |
 | M2 — wrong K4 file | K4-big (`k4_big_hybrid`, the registered baseline) named explicitly; `seq_len` passed as an **argument** (module constants untouched); per-tier held-out source documented; smoke-vs-long bpb marked non-comparable | §2.4 rule 1, §2.8, §4 task 3 |
 | M3 — zero training steps at 1M | Protocol split: (a) throughput-only fixed-step timing, (b) quality = smoke-train + length-extrapolate **or** continue-training with a stated budget; `optimizer_steps` recorded; 0-window guard → INCONCLUSIVE `"untrained"`; the two 131k claims reconciled with sources | §2.4 rule 6 |
-| M4 — peak RSS per phase | Fresh **child process** per (test, tier, phase); peak read via `RUSAGE_CHILDREN` or RSS-sampling thread; tier passed via env / `main(tier=...)`, not suite `sys.argv` | §2.5 metric 4, §4 task 2 |
+| M4 — peak RSS per phase | Fresh **child process** per (test, tier, phase); peak read via the child's own `RUSAGE_SELF` `ru_maxrss` (N1 supersedes `RUSAGE_CHILDREN`); tier passed via env / `main(tier=...)`, not suite `sys.argv` | §2.5 metric 4, §4 task 2 |
 | M5 — needle power/controls | Primary gate = **continuous paired metric** (answer-byte bpb, true key vs wrong key, expected null 0); positive control inside the receptive window; K4 declared **negative control**; multi-key NIAH per window (RULER style); binary recall demoted to secondary | §2.5 metric 6 |
 | S1 — position-encoding policy | `rope_base` / scaling / `trained_at`-vs-eval-L recorded per result; production-config analysis (SWA w64 + no-RoPE cross-round attention → SSD-state risk, not RoPE); global-attention arms (K41/K42) need YaRN/NTK | §2.5 metric 7, §2.9 |
 | S2 — decode time at 1M | Fixed **8-step** timing after warm-up; `tok/s = 1 / median(step time)`; step count stated in the result | §2.5 metric 3 |
@@ -48,8 +53,21 @@ anchors were re-verified against the working tree before writing (§1.6).
 | S6 — K4 memory-logit budget | 1 KiB/byte float32 logits budgeted at 1M, or the scorer computes them in chunks | §2.5 metric 4, §4 task 4 |
 | NTH — prior work | Added | §7 |
 | NTH — state bytes per layer | Analysis + measurement side by side, so #13 can cross-check | §2.5 metric 4 |
-| NTH — open question 1 | Answered: random-init timing is valid (shapes, not weights); quality comes from K4 only | §5 |
+| NTH — open question 1 | Answered: random-init timing is valid (shapes, not weights); quality comes from K4-big only (N4) | §5 |
 | NTH — open question 3 (CONFIRM_TRAIN follow-up; numbered "open question 2" in this doc) | Answered: follow-up issue for 1M at CONFIRM_TRAIN is fine, out of #17 scope | §5 |
+
+### 0b. Implementation notes (PR #21 final review — override conflicting details)
+
+The final review (approved on content) left five non-blocking notes. Where they conflict
+with the body of this document, **these notes win**:
+
+| # | Note | Applied to |
+|---|---|---|
+| N1 | Do not read peak memory from `RUSAGE_CHILDREN`: each child reports its own `RUSAGE_SELF` `ru_maxrss` over a queue/pipe, or the parent reads it via `os.wait4` | §2.5 metric 4, §4 tasks 2, 4 |
+| N2 | An OOM kill raises no exception in the parent: run each decode path in a child-process runner; a child killed by a signal is INCONCLUSIVE | §2.5 metric 3, §4 task 4 |
+| N3 | Add the post-#18 re-baseline to Task 6 (or record it as a follow-up issue) | §4 task 6 |
+| N4 | Use K4-big (`k4_big_hybrid`) as the baseline, and as the negative control, wherever the plan says K4 | §2.5 metric 6, §2.8, §4 tasks 4, 5 |
+| N5 | Until #18 merges, record decode timing on the default path with the `infer.py` blob SHA — that timing is the baseline; only generated-token quality and the recurrent path are INCONCLUSIVE | §2.5 metric 3, §5 R6, §6 |
 
 ---
 
@@ -282,10 +300,16 @@ Report in this order; **wall tok/s first**:
      re-applies RoPE to the full cache, and builds a `T_k × T_k` mask every step
      (`logo_attention.py:943`) — 16 GiB at T=131,072, 1 TiB at T=1,048,576 (#18 addendum).
      This also explains the Dec-1 recurrent drop 17.0 → 5.1 tok/s (16k→128k).
-   - **Wrapper:** each decode path runs inside a try/except. On any exception, write
-     `"path_status": "error"`, the exception text, and a link to #18; that path is
-     INCONCLUSIVE. The tier never crashes. Decode numbers stay INCONCLUSIVE until #18
-     merges; a re-baseline is planned after the #18 fix (Task 6).
+   - **Wrapper (N2):** each decode path runs inside a **child-process runner**. An OOM kill
+     raises no exception in the parent: a child killed by a signal is recorded INCONCLUSIVE
+     (`"path_status": "signal"` + the signal name). An in-process try/except alone is not
+     sufficient. On any in-process exception, write `"path_status": "error"`, the exception
+     text, and a link to #18. The tier never crashes.
+   - **Baseline until #18 (N5):** until #18 merges, decode timing on the **default path**
+     (`use_recurrent` as configured) is a valid baseline — record it with the blob SHA of
+     `tinylab/infer.py`. Only generated-token quality and the recurrent path
+     (`use_recurrent=True`) are INCONCLUSIVE. A re-baseline is planned after the #18 fix
+     (Task 6, N3).
    - **Quality scoring is decoupled from generation:** bpb and the needle probe are scored
      with **teacher-forced logits from one forward pass** over the held-out sequence —
      never with `infer.generate` output.
@@ -304,14 +328,17 @@ Report in this order; **wall tok/s first**:
      decode timer (prompt L → generate N tokens, whatever path the model exposes).
 4. **Peak RSS** (bytes) for training, prefill, decode **per phase** (M4 + S6 fix); plus
    **cache/state bytes per layer** where the model exposes them.
-   - **Method (M4):** `ru_maxrss` is a per-process high-water mark, so train/prefill/decode
+   - **Method (M4, N1):** `ru_maxrss` is a per-process high-water mark, so train/prefill/decode
      measured in one process all report the training peak. And `run_all` runs tests
      **in-process** (`run_all.py:76-79`, `sys.argv` stripped at `:106`) — there is no test
      subprocess to pass a tier to. Each (test, tier, phase) measurement therefore runs in a
-     **fresh child process** (`multiprocessing` spawn); the peak is read from
-     `RUSAGE_CHILDREN` after wait, or current RSS is sampled in a thread. The tier reaches
-     the test via `FALSIFICATION_TIER` or `main(tier=...)`, never via suite `sys.argv`.
-     Units: macOS `ru_maxrss` reports bytes; normalize per platform and record the unit.
+     **fresh child process** (`multiprocessing` spawn). The peak is the child's own
+     `RUSAGE_SELF` `ru_maxrss`, reported back over a `multiprocessing.Queue` (or pipe); the
+     parent may cross-check with `os.wait4(pid, 0)` — **do not** read `RUSAGE_CHILDREN`
+     (it aggregates every child, so it cannot attribute a peak to one phase). The tier
+     reaches the test via `FALSIFICATION_TIER` or `main(tier=...)`, never via suite
+     `sys.argv`. Units: macOS `ru_maxrss` reports bytes; normalize per platform and record
+     the unit.
    - **State bytes by analysis (nice-to-have):** report per-layer state bytes computed
      analytically next to the measured value — SWA K/V bytes = window × kv_heads × d_head ×
      2 × dtype-bytes; SSD state from `logo_n_state` — so the K40 (#13) cache profile can
@@ -342,9 +369,9 @@ Report in this order; **wall tok/s first**:
      cue) proves the probe can detect recall at all.
    - **Negative control (declared):** K4-big's net is 3 SWA layers, window 64
      (`k4_hybrid.py:210-222`) — receptive field ≤ 3 × 64 = 192 bytes plus order-5 memory.
-     A needle at 10% depth of 16k is out of reach **by construction**. K4 is therefore an
-     expected-null case for long needles; the design says so plainly instead of treating
-     near-zero recall as a failure.
+     A needle at 10% depth of 16k is out of reach **by construction**. K4-big is therefore
+     the declared expected-null (negative) control for long needles (N4); the design says
+     so plainly instead of treating near-zero recall as a failure.
    - **Gate: needle probe runs on long tiers only — the smoke tier must
      stay bit-identical, so no new metric may execute at smoke.**
 7. **Environment stamp:** commit, machine, thread count (`OMP_NUM_THREADS`,
@@ -438,7 +465,7 @@ numbers cited per S3):**
     **l3, n_rounds 2** — different. If no l3 checkpoint exists, record: throughput baseline on
     the production config with the available checkpoint or freshly initialized weights (timing
     is architecture-determined, not weight-determined — see §5 open question 1), and quality
-    (bpb) baseline from K4 only. Do **not** train a new l3 checkpoint inside #17 (out of
+    (bpb) baseline from K4-big only (N4). Do **not** train a new l3 checkpoint inside #17 (out of
     scope, expensive).
 - Record results in a **new wiki research log**, linked from `wiki/log.md` and `wiki/index.md`
   (issue §7 gate; llm-wiki conventions).
@@ -490,9 +517,9 @@ use the cached HF datasets on disk with the existing offline loading code?
 
 ## 4. Implementation plan (code unblocked — PR #9 merged)
 
-Branch: `feat/issue-17-longctx-tiers`, rebased onto master `729f4554` (merge of PR #27). One PR
-closes #17; **do not merge** (issue §7 gate). Follow subagent-driven-development: fresh subagent
-per task, two-stage review.
+Branch: `feat/issue-17-longctx-tiers-impl`, off master `8504a4d6`. One PR closes #17;
+**do not merge** (issue §7 gate). Follow subagent-driven-development: fresh subagent per task,
+two-stage review. Implementation notes N1–N5 (§0b) override conflicting task details below.
 
 ### Task 1 — `falsification/tiers.py` (tier table + data rules + HF loader)
 - **Create:** `falsification/tiers.py`.
@@ -520,8 +547,9 @@ per task, two-stage review.
   unchanged. **M4 correction:** tests run **in-process** (`run_test` → `module.main()`,
   `run_all.py:76-79`); there is no test subprocess. The tier reaches each test via the
   `FALSIFICATION_TIER` env or `main(tier=...)`. Per-phase peak-RSS measurement adds a separate
-  **child-process runner** (`multiprocessing` spawn, one child per (test, tier, phase)) that
-  reads `RUSAGE_CHILDREN` after wait (§2.5 metric 4).
+  **child-process runner** (`multiprocessing` spawn, one child per (test, tier, phase)); each
+  child reports its own `RUSAGE_SELF` `ru_maxrss` over a `multiprocessing.Queue` — not
+  `RUSAGE_CHILDREN` (N1, §2.5 metric 4).
 - **Test:** extend `test_longctx_tiers.py` — verdict combination (KILL-if-either, PASS-only-if-
   both, else INCONCLUSIVE), smoke filename unchanged, multi-tier exit code, timeout/oom →
   INCONCLUSIVE + exit 3 path.
@@ -551,19 +579,23 @@ per task, two-stage review.
   **All new metrics gated to non-smoke tiers** so smoke stays bit-identical.
 - **Decode two-path:** a composition-config baseline runner that calls `infer.generate(...,
   use_recurrent=False/True)` at each tier and times both paths (the §2.5 decision). Each path
-  is wrapped in try/except (`path_status: "error"` → INCONCLUSIVE, M1); bpb/needle are scored
-  with teacher-forced logits, not generate output; pinned timing kwargs; 8-step protocol at 1M
-  (S2); `infer.py` blob SHA recorded.
+  runs in a **child-process runner**: a child killed by a signal (OOM) is INCONCLUSIVE because
+  no exception reaches the parent (N2); in-process exceptions write `path_status: "error"`
+  (M1). Until #18 merges, the default-path timing is the baseline, stamped with the `infer.py`
+  blob SHA (N5). bpb/needle are scored with teacher-forced logits, not generate output; pinned
+  timing kwargs; 8-step protocol at 1M (S2).
 - **Test:** `test_longctx_tiers.py` — bucket edges, join-offset exclusion, needle pairing
   (+ wrong-key control, + positive/negative controls), RSS child runner returns bytes,
   decode timer excludes diagnostics (#11 rule), warm-up + ≥3 repeats + median/spread,
   decode-wrapper error path writes `path_status: "error"`.
-- **Verify:** pytest; smoke re-run of K4 produces a **bit-identical** verdict + filename
-  (issue §7 gate: before/after table for K4, K19, K20).
+- **Verify:** pytest; smoke re-run of K4-big (`k4_big_hybrid`, the suite reference — N4)
+  produces a **bit-identical** verdict + filename; the issue §7 before/after table covers
+  K4, K19, K20 as the issue names them.
 
 ### Task 5 — baseline run + wiki research log
-- **Run:** K4 (and the composition config for decode, per the §2.8 checkpoint decision) at
-  smoke / 16k / 128k / 1M (measured or extrapolated), 12 threads, `python -u`, logs to file.
+- **Run:** K4-big (`k4_big_hybrid` — N4; and the composition config for decode, per the §2.8
+  checkpoint decision) at smoke / 16k / 128k / 1M (measured or extrapolated), 12 threads,
+  `python -u`, logs to file.
   Set the `--time-budget-s` / `--rss-limit-bytes` defaults from the measured baseline (§2.6
   rule 4).
 - **Create:** `wiki/research-logs/2026-12-30-long-context-tier-baseline.md` (llm-wiki
@@ -575,6 +607,9 @@ per task, two-stage review.
 - **Diff every shared file** (`harness.py`, `run_all.py`, `data.py`, registry) before commit —
   legitimate work vs debris (falsification-battery skill §5).
 - Revert smoke-artifact churn; `git status --short` clean except real artifacts.
+- **Re-baseline after #18 (N3):** decode numbers recorded before #18 merges are baseline-only
+  (stamped with the `infer.py` blob SHA). After #18 merges, either re-run the decode metrics
+  and re-baseline, or file a follow-up issue that names this PR — record which path was chosen.
 - **One PR** closes #17; **do not merge** (issue §7 gate; merge is reserved to the owner).
 - PR body: tier table, confirmed/changed defaults, baseline table, 1M measured-vs-extrapolated
   status, the `data_rule` provenance (incl. HF fallback if used), test count.
@@ -595,16 +630,18 @@ per task, two-stage review.
 - **R4 — pg2600 2-byte discrepancy.** Measured 3,274,132 vs issue's 3,274,134. No tier arithmetic
   depends on it; record the measured value as authoritative.
 - **R5 — Composition l3 checkpoint availability** (§2.8 open question). If absent, the decode
-  quality baseline falls back to K4; record plainly.
-- **R6 — #18 dependency (M1).** Decode metrics on the production config are INCONCLUSIVE until
-  #18 merges: the recurrent path crashes (`reinject_q_proj` AttributeError), the default path
-  reads logits from pad positions, and the SWA step mask is O(T²) memory (16 GiB @131k, 1 TiB
-  @1M). Mitigation: the §2.5 metric-3 wrapper records crashes as `path_status: "error"`;
-  quality scoring uses teacher-forced logits, which do not depend on the decode fix; a
-  re-baseline is planned after #18 merges (Task 6).
+  quality baseline falls back to K4-big (N4); record plainly.
+- **R6 — #18 dependency (M1, N5).** Until #18 merges, the recurrent path is INCONCLUSIVE
+  (`reinject_q_proj` AttributeError) and generated-token quality is INCONCLUSIVE (the default
+  path reads logits from pad positions); the SWA step mask is O(T²) memory (16 GiB @131k,
+  1 TiB @1M). **Default-path timing remains a valid baseline** — record it with the
+  `infer.py` blob SHA (N5). Mitigation: the §2.5 metric-3 child-process runner records
+  crashes and signal deaths (`path_status: "error"` / `"signal"`, N2); quality scoring uses
+  teacher-forced logits, which do not depend on the decode fix; a re-baseline is planned
+  after #18 merges (Task 6, N3).
 - **Open question 1 — ANSWERED (rev 2):** timing the production config with random-init weights
   is valid — decode/prefill/training time depends on shapes, not weight values. Quality (bpb)
-  baselines come from K4 only (§2.8). N_eval = 4 windows stays, but the needle gate is now the
+  baselines come from K4-big only (§2.8; N4). N_eval = 4 windows stays, but the needle gate is now the
   continuous paired metric with multi-key samples (M5), so the 12-sample binary-recall weakness
   no longer gates anything.
 - **Open question 2** (the reviewer's "open question 3"): Whether the 1M tier should also run at
@@ -626,8 +663,9 @@ per task, two-stage review.
   merged `729f4554` (steering queue); this branch rebased onto it.
 - **#18 is the top code lever for long-context decode** and the hard dependency of the decode
   metrics here: `reinject_q_proj` AttributeError, pad-position logits, O(T²) SWA step mask
-  (16 GiB @131k, 1 TiB @1M). Until #18 merges, decode = INCONCLUSIVE (`path_status: "error"`);
-  plan a re-baseline after the #18 fix (Task 6).
+  (16 GiB @131k, 1 TiB @1M). Until #18 merges, the recurrent path and generated-token quality
+  are INCONCLUSIVE; default-path timing is a valid baseline stamped with the `infer.py` blob
+  SHA (N5). Plan a re-baseline after the #18 fix (Task 6, N3).
 - **Downstream #13–#16 (K40–K43):** unblocked once #17 lands (they consume this harness).
   #13 (K40 cache profile) can cross-check the state-bytes analysis of §2.5 metric 4.
 - K50 (#31) / K51 (#32) are smoke-tier ready; long-context decode waits on #17 + #18 (steering

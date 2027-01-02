@@ -1,0 +1,112 @@
+{
+  "test": "k4_big_hybrid",
+  "description": "K4-big strong-memory hybrid at context length 16384 (continued-training protocol, in-book split)",
+  "covers": [
+    "\u00a712 H10"
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "train_bytes": 1048576,
+  "test_bytes": 65537,
+  "env": {
+    "python": "3.14.6",
+    "cpu_count": 16,
+    "git_commit": "4e1ca615",
+    "torch": "2.15.0",
+    "torch_threads": 12
+  },
+  "t0": 1798789540.145012,
+  "corpus_sha256": "087414f9a611f785d4023b0e540023bb62687012a09bc0ae97ed08ad9da1b070",
+  "memory_order": 5,
+  "memory_train_bytes": 1048576,
+  "memory_mib": 10.24,
+  "net_train_bytes": 1048576,
+  "memory_only_bpb": 2.333432585156737,
+  "mean_net_bpb": 3.1249904062223126,
+  "mean_hybrid_bpb": 3.205447960552005,
+  "mean_improvement": -0.8720153753952675,
+  "per_seed": [
+    {
+      "seed": 42,
+      "mem_bpb": 2.3334,
+      "net_bpb": 3.0837,
+      "hybrid_bpb": 3.2089,
+      "best_single": 2.3334,
+      "improvement": -0.8755,
+      "gate_alpha": 0.5216,
+      "net_s": 28.2,
+      "hybrid_s": 33.7,
+      "optimizer_steps": 252
+    },
+    {
+      "seed": 43,
+      "mem_bpb": 2.3334,
+      "net_bpb": 3.1193,
+      "hybrid_bpb": 3.2272,
+      "best_single": 2.3334,
+      "improvement": -0.8938,
+      "gate_alpha": 0.5219,
+      "net_s": 33.8,
+      "hybrid_s": 38.5,
+      "optimizer_steps": 252
+    },
+    {
+      "seed": 44,
+      "mem_bpb": 2.3334,
+      "net_bpb": 3.1721,
+      "hybrid_bpb": 3.1802,
+      "best_single": 2.3334,
+      "improvement": -0.8468,
+      "gate_alpha": 0.5228,
+      "net_s": 36.8,
+      "hybrid_s": 37.9,
+      "optimizer_steps": 252
+    }
+  ],
+  "pass_margin": 0.05,
+  "stop_rule_triggered": true,
+  "training_windows_at_seq_len": 63,
+  "overlap_fraction": 0.0027,
+  "elapsed_s": 285.5,
+  "verdict": "KILL",
+  "verdict_reason": "[16k] hybrid does not beat best single (-0.8720 <= 0)",
+  "kill": true,
+  "had_non_finite": false,
+  "git_commit": "4e1ca615",
+  "tier": "16k",
+  "context_length": 16384,
+  "tier_status": "ok",
+  "extrapolated": false,
+  "data_rule": "gutenberg_inbook",
+  "n_eval": 4,
+  "overlap": {
+    "window32": 0.0027,
+    "window256": 0.0
+  },
+  "provenance": {
+    "protocol": "quality_continued_training",
+    "seq_len": 16384,
+    "epochs": 2,
+    "optimizer_steps_per_arm": 126,
+    "optimizer_steps": 756,
+    "train_tokens": 12386304,
+    "train_bytes_declared": 1048576,
+    "trained_at": 16384,
+    "extrapolated_length": false,
+    "data_split": "gutenberg_inbook",
+    "book_ids": [
+      100,
+      2600,
+      2701,
+      1342
+    ],
+    "train_start": 0,
+    "train_end": 1048576,
+    "test_start": 1048576,
+    "test_end": 1114113,
+    "note": "continued-training mode trains AT the tier length with the smoke recipe and an explicit budget (windows*EPOCHS steps); length-extrapolation mode needs smoke checkpoints, which K4-big does not save \u2014 deferred (slice 3c recorded decision)"
+  }
+}

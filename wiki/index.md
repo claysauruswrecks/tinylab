@@ -1,9 +1,9 @@
 # Wiki Index
 
-Total wiki pages: 452
+Total wiki pages: 453
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-12-28 | Total pages: 452
+> Updated: 2027-01-01 | Total pages: 453
 >
 > **Hermes agents:** after you orient with this wiki, read [`.hermes/STEERING.md`](../.hermes/STEERING.md) for the ranked work queue and what to do next.
 
@@ -502,6 +502,7 @@ Total wiki pages: 452
 - [[2026-12-09-introspection-results|Introspection Results — composition-d256-l3-r3-w128-optimized-smoketest-light.yaml]] — PyTorch 2.15.0, macOS aarch64, CPU 12 threads, MPS available
 - [[2026-12-09-ssd-bmm-optimization|SSD Backward Optimization: BMM Rewrite Results]] — Replaced torch.einsum with torch.bmm (batched matrix multiply) in the SSD forward pass to…
 - [[2026-12-27-falsification-step4-results|Falsification Suite — Step 4 Results (K3–K10 rewrites)]] — Shared causal backbone fixes; K7/K8 PASS, K3/K6/K9 KILL (K3/K6 in mechanism-wins direction — flagged); K6 nan-verdict bug + Kerr divergence fixed.
+- [[2026-12-30-long-context-tier-baseline|Long-Context Tier Baseline — K4-big at 16k / 128k / 1m]] — K4-big falsification baseline across the #17 long-context tiers: 16k KILL (−0.87), 128k KILL (−1.99), 1m INCONCLUSIVE (0-window guard); peak RSS 2317/7377/306 MiB; smoke bit-identity confirmed.
 
 ## 2026-11-08: Throughput Discrepancy Analysis
 

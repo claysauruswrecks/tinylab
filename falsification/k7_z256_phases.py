@@ -65,6 +65,10 @@ N_BLOCKS = 3
 KILL_GAP = 0.05   # mean gap > +0.05 -> KILL (Z256 clearly worse)
 PASS_GAP = 0.03   # mean gap <= +0.03 -> PASS (§12 H4)
 
+# Neural test; long-tier execution not wired in issue #17 — smoke only
+# until a later issue adds a long-context variant (plan 2.3).
+TIERS = ("smoke",)
+
 
 def _train_arm(mode: str, train_tokens, test_tokens, seed: int) -> dict:
     torch.manual_seed(seed)
@@ -83,6 +87,29 @@ def _finite(x: float) -> bool:
 
 
 def main() -> None:
+    # Issue #17 task 3b guard: run_all delivers the requested tier through
+    # the FALSIFICATION_TIER env variable (plan section 2.2). This test
+    # declares smoke only (TIERS above), so a request for any other tier
+    # is not applicable: write the result with tier_status "not_applicable"
+    # and exit 3 (INCONCLUSIVE), never 0 (plan section 2.3). The guard runs
+    # before any corpus or training work.
+    requested = [t.strip() for t in os.environ.get("FALSIFICATION_TIER", "smoke").split(",")]
+    requested = [t for t in requested if t] or ["smoke"]
+    if requested != ["smoke"]:
+        first_long = next((t for t in requested if t != "smoke"), "smoke")
+        finish(
+            "k7_z256_phases",
+            {"test": "k7_z256_phases",
+             "requested_tiers": requested,
+             "declared_tiers": list(TIERS)},
+            "INCONCLUSIVE",
+            "requested tier(s) " + ",".join(requested) + " are not declared "
+            "by this test; neural test — long-tier execution not wired in "
+            "issue #17, smoke only until a later issue adds a long-context "
+            "variant (plan 2.3)",
+            tier=first_long,
+            tier_status="not_applicable",
+        )
     parser = argparse.ArgumentParser(description="K7 Z256 STE phases (signed gap)")
     parser.add_argument("--size", choices=sorted(SIZES), default="1m",
                         help="train size: 256k (comparability), 1m (verdict), 4m (confirm)")

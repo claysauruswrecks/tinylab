@@ -174,6 +174,13 @@ C_P = 149                       # param-matched complex channels (plan)
 C_P_REPORT = 64                 # report-only arm (plan line 311)
 NORM_TOL = 1e-5                 # plan line 320: ‖s_t‖ - 1 after 64 steps
 
+# Issue #17 (plan 2.3): K20 resets its state every 64 bytes (SEQ_LEN above).
+# The long tiers are declared throughput-only with the reset KEPT — removing
+# it would change model semantics and is out of #17 scope.
+TIERS = ("smoke", "16k", "128k", "1m")
+STATE_RESET = 64                # bytes; the per-chunk state reset stays
+LONG_TIER_MODE = "throughput_only_reset_kept"
+
 # Param counts recomputed from the plan's formulas (plan-verification):
 #   Q:    256*64*3 + 4*64*256 + 256          = 114,944
 #   P149: 256*149 + 2*149 + 2*149*256 + 256  = 114,986
@@ -523,6 +530,31 @@ def _sanitize(obj):
 
 
 def main() -> None:
+    # Issue #17 task 3b guard (declaration only): run_all delivers the
+    # requested tier through the FALSIFICATION_TIER env variable (plan
+    # section 2.2). K20 declares all four tiers, but its long tiers are
+    # throughput-only with the 64-byte state reset KEPT (plan section 2.3),
+    # and long-tier execution is not wired in this branch yet, so a request
+    # beyond plain smoke is not applicable for now: write the result with
+    # tier_status "not_applicable" and exit 3 (INCONCLUSIVE), never 0.
+    # The guard runs before any corpus or training work.
+    requested = [t.strip() for t in os.environ.get("FALSIFICATION_TIER", "smoke").split(",")]
+    requested = [t for t in requested if t] or ["smoke"]
+    if requested != ["smoke"]:
+        first_long = next((t for t in requested if t != "smoke"), "smoke")
+        finish(
+            "k20_spinor_core",
+            {"test": "k20_spinor_core",
+             "requested_tiers": requested,
+             "declared_tiers": list(TIERS),
+             "state_reset": STATE_RESET},
+            "INCONCLUSIVE",
+            "K20 long tiers are declared throughput-only with the reset kept "
+            "(plan 2.3, state_reset 64); long-tier execution not wired in "
+            "this branch — declaration only for now",
+            tier=first_long,
+            tier_status="not_applicable",
+        )
     t0 = time.time()
     ap = argparse.ArgumentParser(description="K20 spinor core vs positional phase")
     ap.add_argument("--smoke", action="store_true",

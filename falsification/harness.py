@@ -41,6 +41,16 @@ import time
 from pathlib import Path
 from typing import Callable, NoReturn
 
+# Make the repo root importable when this file is run directly as a script
+# (python falsification/harness.py runs its self-test that way); a no-op
+# when imported as part of the falsification package. Same pattern as
+# run_all.py.
+_REPO_ROOT = str(Path(__file__).resolve().parent.parent)
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
+from falsification import tiers as _tiers  # noqa: E402
+
 RESULTS = Path(__file__).parent / "results"
 
 # Neural seeds (plan §4.1). Memory/C tests use corpus rotations instead.
@@ -55,6 +65,19 @@ MEMORY_ROTATIONS = (
 )
 
 EXIT = {"PASS": 0, "KILL": 1, "INCONCLUSIVE": 3}
+
+# Tier status values a result can carry (issue #17 task 2, plan §2.6 rule 5
+# and §2.7 edge rule). "ok" means the tier ran cleanly; every other value
+# means the tier did NOT produce a usable measurement and counts as
+# INCONCLUSIVE in verdict combination.
+TIER_STATUSES = ("ok", "not_applicable", "timeout", "oom", "untrained")
+
+# The tiers whose verdicts combine into the production verdict (plan §2.7
+# rule 3). The 1m tier is the bonus: reported separately, never changes the
+# production verdict (plan §2.7 rule 4). These names index into
+# falsification.tiers.TIERS (the single source of truth for the tier table).
+PRODUCTION_TIERS = ("16k", "128k")
+BONUS_TIER = "1m"
 
 # Training sizes (plan §4.4).
 SMOKE_TRAIN = 256 * 1024     # debug only, 1 seed
@@ -167,6 +190,111 @@ def decide_floor(verdict: str, reason: str, floor_bpb: float,
     return verdict, reason
 
 
+def combine_tier_verdicts(tier_results: dict) -> dict:
+    """Combine per-tier verdicts into the production verdict (plan §2.7).
+
+    This is the verdict-combination helper for multi-tier runs. It does NOT
+    change any existing verdict math (decide / decide_parity / decide_floor
+    stay untouched) — it only combines the verdicts those functions already
+    produced, one per tier.
+
+    Input: ``tier_results`` maps tier name -> that tier's result dict. Each
+    dict needs a "verdict" key ("PASS" / "KILL" / "INCONCLUSIVE") and may
+    carry "tier_status" (default "ok") and "extrapolated" (default False).
+    Smoke-only runs never call this helper: they keep finish()'s exit path
+    unchanged (exit code = smoke verdict). Multi-tier runs exit with the
+    "exit_code" returned here (plan §2.7 rule 6).
+
+    Rules implemented (plan §2.7):
+    - Rule 3: the production verdict uses the 16k + 128k tiers. KILL if
+      either is KILL; PASS only if both are PASS; INCONCLUSIVE otherwise.
+      A production tier missing from the input did not run, so it can never
+      support PASS either (counted as INCONCLUSIVE).
+    - Edge rule: a tier whose tier_status is not "ok" (not_applicable /
+      timeout / oom / untrained) counts as INCONCLUSIVE in the combination.
+    - Rule 4: the 1m tier is the bonus. It is reported separately and never
+      changes the production verdict — a measured 1m KILL is reported but
+      does not kill the production verdict.
+    - §2.6 rule 3: an extrapolated result can never PASS, so a 1m PASS with
+      extrapolated=True is downgraded to INCONCLUSIVE in the bonus report.
+    - Rule 5: mixed results are kept as-is, never averaged away.
+
+    Returns a dict with:
+      production_verdict — "PASS" / "KILL" / "INCONCLUSIVE"
+      production_reason  — human-readable explanation
+      effective          — every input tier mapped to its effective verdict
+                           (tier_status != "ok" folded to INCONCLUSIVE)
+      bonus_1m           — the 1m bonus report ({"verdict", "note"}), or
+                           None when the 1m tier did not run
+      exit_code          — EXIT[production_verdict]; multi-tier runs exit
+                           with this code (plan §2.7 rule 6)
+    """
+    effective: dict = {}
+    for tier, entry in tier_results.items():
+        if tier not in _tiers.TIERS:
+            raise ValueError(f"combine_tier_verdicts: unknown tier {tier!r}")
+        verdict = entry.get("verdict")
+        if verdict not in EXIT:
+            raise ValueError(
+                f"combine_tier_verdicts: tier {tier!r} has unknown verdict {verdict!r}"
+            )
+        status = entry.get("tier_status", "ok")
+        if status not in TIER_STATUSES:
+            raise ValueError(
+                f"combine_tier_verdicts: tier {tier!r} has unknown tier_status {status!r}"
+            )
+        # Edge rule (§2.7): a tier that did not run cleanly counts as
+        # INCONCLUSIVE in the combination, whatever verdict it carried.
+        effective[tier] = verdict if status == "ok" else "INCONCLUSIVE"
+
+    # Rule 3: production verdict from the 16k + 128k tiers only.
+    prod_detail = []
+    prod_verdicts = []
+    for tier in PRODUCTION_TIERS:
+        if tier in effective:
+            v = effective[tier]
+            prod_detail.append(f"{tier}={v}")
+        else:
+            # The tier did not run at all: it can never support PASS either.
+            v = "INCONCLUSIVE"
+            prod_detail.append(f"{tier}=missing(did not run)")
+        prod_verdicts.append(v)
+
+    if any(v == "KILL" for v in prod_verdicts):
+        production = "KILL"
+    elif all(v == "PASS" for v in prod_verdicts):
+        production = "PASS"
+    else:
+        production = "INCONCLUSIVE"
+    production_reason = (
+        f"production tiers {', '.join(prod_detail)} -> {production} "
+        "(KILL if either KILL, PASS only if both PASS, else INCONCLUSIVE)"
+    )
+
+    # Rule 4: the 1m bonus is reported separately, never combined.
+    bonus_1m = None
+    if BONUS_TIER in tier_results:
+        entry = tier_results[BONUS_TIER]
+        bonus_verdict = effective[BONUS_TIER]
+        note = f"1m bonus: {bonus_verdict} (reported separately, does not change the production verdict)"
+        if entry.get("extrapolated", False) and bonus_verdict == "PASS":
+            # §2.6 rule 3: an extrapolated value can never give PASS.
+            bonus_verdict = "INCONCLUSIVE"
+            note = (
+                "1m bonus: INCONCLUSIVE (extrapolated results can never PASS; "
+                "was PASS) — reported separately, does not change the production verdict"
+            )
+        bonus_1m = {"verdict": bonus_verdict, "note": note}
+
+    return {
+        "production_verdict": production,
+        "production_reason": production_reason,
+        "effective": effective,
+        "bonus_1m": bonus_1m,
+        "exit_code": EXIT[production],
+    }
+
+
 def git_sha() -> str:
     try:
         out = subprocess.run(
@@ -268,7 +396,19 @@ def wall_tok_s_by_arm(arm_train_s: dict, arm_infer_s: dict,
     }
 
 
-def finish(name: str, payload: dict, verdict: str, reason: str) -> NoReturn:
+def finish(
+    name: str,
+    payload: dict,
+    verdict: str,
+    reason: str,
+    tier: str = "smoke",
+    tier_status: str = "ok",
+    extrapolated: bool = False,
+    data_rule: str | None = None,
+    n_eval: int | None = None,
+    overlap: dict | None = None,
+    provenance: dict | None = None,
+) -> NoReturn:
     """The ONLY exit path for a test: write JSON, print VERDICT, sys.exit.
 
     - Non-finite metrics are sanitized to JSON null and flagged
@@ -281,9 +421,36 @@ def finish(name: str, payload: dict, verdict: str, reason: str) -> NoReturn:
     - Stamps verdict, verdict_reason, kill (back-compat boolean), git
       commit and thread counts.
     - Exits with EXIT[verdict]: 0 (PASS), 1 (KILL), 3 (INCONCLUSIVE).
+
+    Tier arguments (issue #17 task 2, plan section 2.7 rule 6) are
+    ADDITIVE: with the defaults (tier="smoke") the smoke path writes
+    results/<name>.json with exactly the fields it writes today, so
+    current readers keep working. For any other tier the result is
+    written to results/<name>__<tier>.json and additionally stamped
+    with tier, context_length, tier_status, extrapolated, data_rule,
+    n_eval and the overlap/provenance numbers the test supplies.
+    A tier that did not run cleanly (tier_status not "ok") is recorded
+    as INCONCLUSIVE and exits 3 — never PASS (plan section 2.6 rule 5).
     """
     if verdict not in EXIT:
         raise ValueError(f"unknown verdict {verdict!r}; expected one of {sorted(EXIT)}")
+    if tier not in _tiers.TIERS:
+        raise ValueError(f"unknown tier {tier!r}; expected one of {sorted(_tiers.TIERS)}")
+    if tier_status not in TIER_STATUSES:
+        raise ValueError(
+            f"unknown tier_status {tier_status!r}; expected one of {sorted(TIER_STATUSES)}"
+        )
+    # A tier that did not run cleanly is always recorded as INCONCLUSIVE
+    # (plan section 2.6 rule 5: "Never crash, never write PASS"). tier_status
+    # timeout / oom / not_applicable / untrained means the tier produced no
+    # usable measurement, so whatever verdict the caller computed is
+    # overridden to INCONCLUSIVE and the exit code is 3.
+    if tier_status != "ok" and verdict != "INCONCLUSIVE":
+        verdict = "INCONCLUSIVE"
+        reason = (
+            f"tier_status={tier_status}: the tier did not run cleanly, so "
+            f"its result is INCONCLUSIVE (original verdict reason: {reason})"
+        )
     RESULTS.mkdir(parents=True, exist_ok=True)
     payload = dict(payload)
     # Issue #7 bug 2: sanitize non-finite floats to null BEFORE the strict
@@ -308,11 +475,120 @@ def finish(name: str, payload: dict, verdict: str, reason: str) -> NoReturn:
             "finish: refusing PASS with non-finite metrics in payload "
             "(K6 NaN-PASS guard)"
         )
-    path = RESULTS / f"{name}.json"
+    # Tier-aware output (issue #17 task 2). The smoke tier keeps the exact
+    # filename and field set it has today; every other tier writes to
+    # results/<name>__<tier>.json and carries the tier stamp fields.
+    if tier == "smoke":
+        path = RESULTS / f"{name}.json"
+    else:
+        spec = _tiers.TIERS[tier]
+        payload |= {
+            "tier": tier,
+            "context_length": spec.context_length,
+            "tier_status": tier_status,
+            "extrapolated": bool(extrapolated),
+            "data_rule": data_rule,
+            "n_eval": n_eval if n_eval is not None else _tiers.N_EVAL,
+            "overlap": overlap,
+            "provenance": provenance,
+        }
+        path = RESULTS / f"{name}__{tier}.json"
     path.write_text(json.dumps(payload, indent=2, allow_nan=False))
     print(f"\n  VERDICT: {verdict} — {reason}")
     print(f"  results written to {path}")
+    # tier_status != "ok" already forced verdict to INCONCLUSIVE above, so
+    # EXIT[verdict] is 3 for any tier that did not run cleanly (plan
+    # section 2.6 rule 5) and the smoke verdict's code otherwise.
     sys.exit(EXIT[verdict])
+
+
+def write_tier_failure(
+    name: str,
+    tier: str,
+    tier_status: str,
+    reason: str,
+    *,
+    path=None,
+    data_rule: str | None = None,
+    n_eval: int | None = None,
+    budget: dict | None = None,
+    report: dict | None = None,
+    extra: dict | None = None,
+):
+    """Persist the INCONCLUSIVE record for a tier whose child died (M4).
+
+    Plan section 2.6 rule 5: a tier that hits its time budget or memory
+    limit is written as INCONCLUSIVE with tier_status "timeout" or "oom" —
+    never a crash, never PASS. ``run_phase_in_child`` already classifies the
+    death, but a caller that deletes the stale result file before spawning
+    (so a previous run is never misread) is left with NO file when the child
+    dies. This writes that missing record.
+
+    It mirrors ``finish()``'s tier stamp shape but deliberately does NOT
+    print a VERDICT line or ``sys.exit`` — the caller is usually mid-loop
+    over several tiers and must keep going. ``finish()`` is untouched, so
+    the smoke path and every other test's exit behaviour are unchanged.
+
+    Args:
+        name: test name (the result filename stem, e.g. "k4_big_hybrid").
+        tier: tier name; must be a known tier (used for the context_length
+            stamp and the default output path).
+        tier_status: "timeout" or "oom" (any TIER_STATUSES value is allowed;
+            the verdict is forced to INCONCLUSIVE regardless).
+        reason: human-readable explanation of the death.
+        path: output file; defaults to ``RESULTS/<name>__<tier>.json``
+            (the smoke tier, if ever passed, uses ``RESULTS/<name>.json``).
+        data_rule / n_eval / budget / report / extra: optional stamps merged
+            into the record. ``budget`` records the time/RSS limits so the
+            plan section 2.6 rule 4 multiples are reproducible from the
+            result file; ``report`` is the child report (peak RSS, exitcode).
+
+    Returns:
+        The path written.
+    """
+    if tier not in _tiers.TIERS:
+        raise ValueError(f"write_tier_failure: unknown tier {tier!r}")
+    if tier_status not in TIER_STATUSES:
+        raise ValueError(
+            f"write_tier_failure: unknown tier_status {tier_status!r}; "
+            f"expected one of {sorted(TIER_STATUSES)}"
+        )
+    if path is None:
+        if tier == "smoke":
+            path = RESULTS / f"{name}.json"
+        else:
+            path = RESULTS / f"{name}__{tier}.json"
+    payload: dict = {
+        "test": name,
+        "tier_request": tier,
+        "verdict": "INCONCLUSIVE",
+        "verdict_reason": (
+            f"tier_status={tier_status}: the tier child did not produce a "
+            f"result ({reason}); recorded INCONCLUSIVE per plan section 2.6 "
+            "rule 5"
+        ),
+        "kill": False,
+        "had_non_finite": False,
+        "tier": tier,
+        "context_length": _tiers.TIERS[tier].context_length,
+        "tier_status": tier_status,
+        "extrapolated": False,
+        "data_rule": data_rule,
+        "n_eval": n_eval if n_eval is not None else _tiers.N_EVAL,
+        "git_commit": git_sha(),
+        "env": log_env(),
+        "elapsed_s": 0.0,
+    }
+    if budget is not None:
+        payload["budget"] = budget
+    if report is not None:
+        payload["peak_rss_bytes"] = report.get("peak_rss_bytes")
+        payload["child_exitcode"] = report.get("exitcode")
+    if extra:
+        payload |= extra
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_text(json.dumps(payload, indent=2, allow_nan=False))
+    return path
 
 
 def base_payload(

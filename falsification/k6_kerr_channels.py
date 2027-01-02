@@ -75,6 +75,10 @@ KILL_GAP = 0.10   # mean gap > +0.10 -> KILL (Kerr clearly worse)
 PASS_GAP = 0.05   # narrow-arm mean gap <= +0.05 -> PASS (§12 H5)
 RATIO_TARGET = 0.70  # param ratio the PASS arm must meet
 
+# Neural test; long-tier execution not wired in issue #17 — smoke only
+# until a later issue adds a long-context variant (plan 2.3).
+TIERS = ("smoke",)
+
 
 def find_narrow_kerr(plain_params: int, target_ratio: float = RATIO_TARGET):
     """Largest d_model (n_blocks=3) whose Kerr/plain param ratio <= target.
@@ -109,6 +113,29 @@ def _finite(x: float) -> bool:
 
 
 def main() -> None:
+    # Issue #17 task 3b guard: run_all delivers the requested tier through
+    # the FALSIFICATION_TIER env variable (plan section 2.2). This test
+    # declares smoke only (TIERS above), so a request for any other tier
+    # is not applicable: write the result with tier_status "not_applicable"
+    # and exit 3 (INCONCLUSIVE), never 0 (plan section 2.3). The guard runs
+    # before any corpus or training work.
+    requested = [t.strip() for t in os.environ.get("FALSIFICATION_TIER", "smoke").split(",")]
+    requested = [t for t in requested if t] or ["smoke"]
+    if requested != ["smoke"]:
+        first_long = next((t for t in requested if t != "smoke"), "smoke")
+        finish(
+            "k6_kerr_channels",
+            {"test": "k6_kerr_channels",
+             "requested_tiers": requested,
+             "declared_tiers": list(TIERS)},
+            "INCONCLUSIVE",
+            "requested tier(s) " + ",".join(requested) + " are not declared "
+            "by this test; neural test — long-tier execution not wired in "
+            "issue #17, smoke only until a later issue adds a long-context "
+            "variant (plan 2.3)",
+            tier=first_long,
+            tier_status="not_applicable",
+        )
     parser = argparse.ArgumentParser(description="K6 Kerr channels (signed gap)")
     parser.add_argument("--size", choices=sorted(SIZES), default="1m",
                         help="train size: 256k (comparability), 1m (verdict), 4m (confirm)")

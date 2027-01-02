@@ -156,6 +156,12 @@ N_CLASSES = 7
 N_INPUTS = 7                    # net + orders 0..5
 N_ORDERS = MEMORY_ORDER + 1     # 6 per-order distributions
 
+# Neural test; long-tier execution not wired in issue #17 — smoke only
+# until a later issue adds a long-context variant (plan 2.3).
+# (K19 has no per-64-byte state reset: SEQ_LEN above is a compute chunk
+# length; grep 'reset' finds nothing in this module.)
+TIERS = ("smoke",)
+
 _THRESH_PATH = Path(__file__).resolve().parent / "k19_thresholds.json"
 _CKPT_DIR = Path(__file__).resolve().parent / "results" / "ckpt"
 
@@ -570,6 +576,29 @@ def _sanitize(obj):
 
 
 def main() -> None:
+    # Issue #17 task 3b guard: run_all delivers the requested tier through
+    # the FALSIFICATION_TIER env variable (plan section 2.2). This test
+    # declares smoke only (TIERS above), so a request for any other tier
+    # is not applicable: write the result with tier_status "not_applicable"
+    # and exit 3 (INCONCLUSIVE), never 0 (plan section 2.3). The guard runs
+    # before any corpus or training work.
+    requested = [t.strip() for t in os.environ.get("FALSIFICATION_TIER", "smoke").split(",")]
+    requested = [t for t in requested if t] or ["smoke"]
+    if requested != ["smoke"]:
+        first_long = next((t for t in requested if t != "smoke"), "smoke")
+        finish(
+            "k19_context_mixer",
+            {"test": "k19_context_mixer",
+             "requested_tiers": requested,
+             "declared_tiers": list(TIERS)},
+            "INCONCLUSIVE",
+            "requested tier(s) " + ",".join(requested) + " are not declared "
+            "by this test; neural test — long-tier execution not wired in "
+            "issue #17, smoke only until a later issue adds a long-context "
+            "variant (plan 2.3)",
+            tier=first_long,
+            tier_status="not_applicable",
+        )
     ap = argparse.ArgumentParser(description="K19 context-selected mixer")
     ap.add_argument("--smoke", action="store_true",
                     help="1 seed, small train/memory, fewer epochs")
