@@ -1061,6 +1061,18 @@ def test_run_tier_smoke_recipe_length_extrapolation(monkeypatch):
                 "tok_s": 100.0, "quality_claim": False}
     monkeypatch.setattr(K4B, "train_throughput_at_length", fake_tp)
 
+    needle_calls = []
+    def fake_needle(model, mem, filler, seq_len, **kwargs):
+        # R4 / review M1 (§2.5 metric 6): the needle probe is heavy compute;
+        # mock it like the rest and verify it is WIRED (called once at L),
+        # not its numbers — R8's real run produces those.
+        needle_calls.append(seq_len)
+        return {"gate": "continuous_paired_answer_bpb", "seq_len": seq_len,
+                "n_pairs_per_depth": kwargs.get("n_pairs", 3), "n_samples": 9,
+                "paired_bpb": 0.0, "recall": 0.0, "recall_wilson": [0.0, 0.0],
+                "per_depth": {}}
+    monkeypatch.setattr(K4B, "needle_recall_probe", fake_needle)
+
     captured = {}
 
     def fake_finish(name, payload, verdict, reason, **kw):
@@ -1097,6 +1109,13 @@ def test_run_tier_smoke_recipe_length_extrapolation(monkeypatch):
     tp = captured["payload"]["train_throughput"]
     assert tp["quality_claim"] is False
     assert tp["tok_s"] == 100.0
+    # (6) R4 / review M1: the needle probe (§2.5 metric 6) is WIRED — it ran
+    # once at L and its result is in the payload. Its numbers are R8's concern.
+    assert needle_calls == [seq_len_L], \
+        f"needle probe must run once at L={seq_len_L}, got {needle_calls}"
+    nd = captured["payload"]["needle"]
+    assert nd["gate"] == "continuous_paired_answer_bpb"
+    assert nd["seq_len"] == seq_len_L
 
 
 def test_main_dispatch_smoke_single_long_and_multi(monkeypatch):

@@ -47,6 +47,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import random
 import sys
 import time
 
@@ -76,6 +77,12 @@ from falsification.harness import (
 # This is the first RUNNER-side import of longctx_metrics — the module was
 # built + unit-tested in slice 4 but never wired into a runner (review M1).
 from falsification.longctx_metrics import TOK_S_ROUNDED_DP, timed_repeats
+# Model-dependent needle/NIAH runner (plan §2.5 metric 6 / M5, review M1).
+# longctx_runners imports longctx_metrics only (no cycle back into this
+# module); precompute_mem_logits is INJECTED by the caller, so this module
+# stays free of any K4-big import. Wiring it here is the second runner-side
+# metric import (review M1: the runner must call the metrics, not just tests).
+from falsification.longctx_runners import needle_recall_probe
 
 # Reuse K4's audit-fixed hybrid/net/training pieces (they are memory-agnostic:
 # the hybrid consumes PRECOMPUTED memory logits, so swapping SimpleMemory for
@@ -575,6 +582,30 @@ def _run_tier(tier: str) -> None:
           f"(median step {throughput['median_step_s']:.4f}s over "
           f"{throughput['steps']} timed steps)")
 
+    # --- §2.5 metric 6 / M5: needle/NIAH long-range recall probe (review M1:
+    # the runner must CALL the metrics, not leave them test-side). K4-big is
+    # the declared NEGATIVE control (N4): it trains at the smoke length
+    # (SEQ_LEN), so it has no long-range recall of random passkeys and the
+    # paired gate is EXPECTED NULL (~0) at every depth. The probe's recall
+    # SENSITIVITY is unit-tested separately (the LagCopy recall-detection test
+    # in test_longctx_runners.py), not proven by this run. Deterministic
+    # filler + seeded rng => reproducible. Uses the smoke-trained quality
+    # model (NOT tp_model, which the rule-6(a) protocol optimizer steps
+    # contaminated). LONG-TIER ONLY: _run_tier is never reached for smoke
+    # (smoke has context_length=None and bypasses this whole path), so the
+    # smoke payload stays bit-identical. Runs inside the tier's timed child;
+    # the 4x time budget (R1) absorbs its cost.
+    needle_filler = np.random.RandomState(SEEDS[0]).randint(
+        0, 256, size=seq_len * 2, dtype=np.uint8).tobytes()
+    needle = needle_recall_probe(
+        hybrid_model, mem, needle_filler, seq_len,
+        precompute_mem_logits=precompute_mem_logits,
+        n_pairs=3, rng=random.Random(SEEDS[0]), with_positive_control=True,
+    )
+    print(f"  [{tier}] needle probe @L={seq_len}: paired_bpb="
+          f"{needle['paired_bpb']:+.4f} recall={needle['recall']:.3f} "
+          f"(negative control N4, expected null)")
+
     elapsed = time.time() - t0
 
     def mean(key):
@@ -616,6 +647,7 @@ def _run_tier(tier: str) -> None:
         "pass_margin": PASS_MARGIN,
         "stop_rule_triggered": mean_improvement < PASS_MARGIN,
         "train_throughput": throughput,
+        "needle": needle,
         "training_windows_at_seq_len": windows,
         "overlap_fraction": round(frac32, 4),
         "elapsed_s": round(elapsed, 1),
